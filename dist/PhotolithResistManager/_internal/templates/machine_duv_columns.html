@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="container-fluid py-3">
+  <!-- 顶部标题 -->
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h5 class="mb-1">DUV Baseline – 列配置</h5>
+      <div class="text-muted small">
+        在这里可以新增、修改 DUV 表格的列（列标识、名称、类型等）。
+      </div>
+    </div>
+    <div>
+      <a href="{{ url_for('machine.duv_page') }}" class="btn btn-outline-secondary">
+        返回 DUV 表格
+      </a>
+    </div>
+  </div>
+
+  <!-- 新增列 -->
+  <div class="card mb-3">
+    <div class="card-header">新增列</div>
+    <div class="card-body">
+      <form class="row g-3 align-items-end" method="post"
+            action="{{ url_for('machine.duv_column_add') }}">
+        <input type="hidden" name="sheet_id" value="{{ sheet.id }}">
+
+        <div class="col-md-3">
+          <label class="form-label">列标识（key）</label>
+          <input type="text" class="form-control" name="key" required>
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label">列名称</label>
+          <input type="text" class="form-control" name="name" required>
+        </div>
+
+        <div class="col-md-2">
+          <label class="form-label">数据类型</label>
+          <select class="form-select" name="dtype">
+            <option value="str">文本</option>
+            <option value="float">数值</option>
+            <option value="int">整数</option>
+            <option value="date">日期</option>
+          </select>
+        </div>
+
+        <div class="col-md-2">
+          <label class="form-label">排序序号</label>
+          <input type="number" class="form-control" name="order_index" value="0">
+        </div>
+
+        <div class="col-md-2">
+          <button type="submit" class="btn btn-primary w-100">
+            新增
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 已有列列表 -->
+  <div class="card">
+    <div class="card-header">已有列</div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+          <thead class="table-light">
+            <tr>
+              <th style="width: 60px;">ID</th>
+              <th style="width: 120px;">排序</th>
+              <th style="width: 160px;">列标识</th>
+              <th>列名称</th>
+              <th style="width: 140px;">数据类型</th>
+              <th style="width: 180px;">默认值</th>
+              <th style="width: 200px;">备注</th>
+              <th style="width: 140px;">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for col in columns %}
+            <tr>
+              <td class="text-muted">{{ col.id }}</td>
+              <td>
+                <form method="post"
+                      action="{{ url_for('machine.duv_column_update', column_id=col.id) }}"
+                      class="d-flex align-items-center gap-1">
+                  <input type="hidden" name="sheet_id" value="{{ sheet.id }}">
+                  <input type="number" class="form-control form-control-sm"
+                         name="order_index" value="{{ col.order_index or 0 }}">
+              </td>
+              <td>
+                  <input type="text" class="form-control form-control-sm"
+                         name="key" value="{{ col.key }}">
+              </td>
+              <td>
+                  <input type="text" class="form-control form-control-sm"
+                         name="name" value="{{ col.name }}">
+              </td>
+              <td>
+                  <select class="form-select form-select-sm" name="dtype">
+                    <option value="str"   {% if col.dtype == 'str' %}selected{% endif %}>文本</option>
+                    <option value="float" {% if col.dtype == 'float' %}selected{% endif %}>数值</option>
+                    <option value="int"   {% if col.dtype == 'int' %}selected{% endif %}>整数</option>
+                    <option value="date"  {% if col.dtype == 'date' %}selected{% endif %}>日期</option>
+                  </select>
+              </td>
+              <td>
+                  <input type="text" class="form-control form-control-sm"
+                         name="default_value" value="{{ col.default_value or '' }}">
+              </td>
+              <td>
+                  <input type="text" class="form-control form-control-sm"
+                         name="remark" value="{{ col.remark or '' }}">
+              </td>
+              <td>
+                  <div class="d-flex gap-1">
+                    <button type="submit" class="btn btn-sm btn-primary">
+                      保存
+                    </button>
+                </form>
+                    <form method="post"
+                          action="{{ url_for('machine.duv_column_delete', column_id=col.id) }}"
+                          onsubmit="return confirm('确定要删除该列吗？');">
+                      <button type="submit" class="btn btn-sm btn-outline-danger">
+                        删除
+                      </button>
+                    </form>
+                  </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="8" class="text-center text-muted py-3">
+                暂无列定义。
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

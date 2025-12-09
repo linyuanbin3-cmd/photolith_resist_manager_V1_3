@@ -1,0 +1,1836 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<!-- 引入自定义字体和图标 -->
+<link rel="stylesheet" href="{{ url_for('static', filename='fonts/inter/inter.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='icons/bootstrap-icons.css') }}">
+<!-- 引入自定义样式 -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/machine.css') }}">
+
+<style>
+  :root {
+    --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    --card-bg: #ffffff;
+    --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    --card-hover-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+    --border-color: #e8ecef;
+    --text-primary: #2d3748;
+    --text-secondary: #718096;
+    --bg-light: #f7fafc;
+    --bg-hover: #edf2f7;
+    --border-radius: 12px;
+    --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  body {
+    background-color: var(--bg-light) !important;
+    color: var(--text-primary);
+  }
+
+  .page-header {
+    background: linear-gradient(135deg, rgba(91, 124, 250, 0.12), rgba(91, 124, 250, 0.04));
+    color: #333;
+    padding: 1.25rem 0;
+    border-radius: var(--border-radius);
+    margin-bottom: 1.5rem;
+    box-shadow: var(--card-shadow);
+    border: 1px solid rgba(91, 124, 250, 0.1);
+  }
+
+  .header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+
+  .header-info {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .info-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  .info-label {
+    font-weight: 500;
+    color: #555;
+  }
+
+  .info-value {
+    font-weight: 600;
+    color: #1A1A1A;
+    background: rgba(91, 124, 250, 0.1);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+
+  .page-title {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    color: #1F2937;
+  }
+
+  .page-subtitle {
+    font-size: 14px;
+    font-weight: 400;
+    opacity: 0.9;
+    color: #666;
+    max-width: 500px;
+  }
+
+  .column-card {
+    background: var(--card-bg);
+    border-radius: var(--border-radius);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    padding: 0;
+    margin-bottom: 1.2rem;
+    transition: var(--transition);
+    border: 1px solid var(--border-color);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .column-card:hover {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+    transform: translateY(-1px);
+  }
+
+  .column-card-header {
+    background-color: #FAFBFC;
+    border-bottom: 1px solid #F1F3F5;
+    padding: 12px 60px 12px 16px; /* 右侧留出删除按钮空间 */
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    position: relative;
+    border-radius: var(--border-radius) var(--border-radius) 0 0;
+    transition: background-color 0.2s ease;
+    min-height: 48px;
+  }
+  
+  .column-card-header:hover {
+    background-color: #F0F2F5;
+  }
+
+  .column-card-identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    min-width: 0; /* 防止内容溢出 */
+    overflow: hidden;
+  }
+
+  .column-card-delete {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(229, 62, 62, 0.1);
+    border: 1px solid rgba(229, 62, 62, 0.2);
+    color: #E53E3E;
+    cursor: pointer;
+    padding: 6px 10px;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .column-card-delete:hover {
+    background: #E53E3E;
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(229, 62, 62, 0.3);
+    transform: translateY(-50%) scale(1.05);
+  }
+  
+  /* 当卡片被悬停时，增强删除按钮的可见性 */
+  .column-card:hover .column-card-delete {
+    opacity: 1;
+  }
+  
+  .column-card-delete:active {
+    transform: translateY(-50%) scale(0.95);
+  }
+  
+  .column-card-delete i {
+    font-size: 16px;
+  }
+  
+  /* 确保列信息条有足够的空间，避免内容重叠 */
+  .column-card-header {
+    min-height: 48px;
+    padding-right: 60px; /* 为删除按钮预留空间 */
+  }
+
+  .field-badge {
+    background: #5B7CFA;
+    color: white;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.3px;
+  }
+
+  .field-id {
+    font-size: 12px;
+    color: #666;
+    background: #F5F5F5;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-weight: 500;
+    border: 1px solid #E9ECEF;
+  }
+
+  .field-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1A1A1A;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 200px;
+  }
+
+  .field-type {
+    font-size: 12px;
+    color: #666;
+    background: #F0F2F5;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 500;
+    border: 1px solid #E9ECEF;
+  }
+
+  .column-card-body {
+    padding: 0;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), padding 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .column-card.expanded .column-card-body {
+    max-height: 800px;
+    padding: 24px 16px;
+  }
+
+  .column-card-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 0;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1), padding 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    border-top: 1px solid transparent;
+  }
+
+  .column-card.expanded .column-card-footer {
+    padding: 12px 16px;
+    max-height: 60px;
+    border-top-color: #F1F3F5;
+    background-color: #FAFBFC;
+  }
+
+  .column-card.dragging {
+    opacity: 0.6;
+    transform: rotate(2deg);
+  }
+
+  /* 折叠指示器 */
+  .collapse-indicator {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #F1F3F5;
+    margin-left: auto;
+    margin-right: 16px;
+    transition: all 0.2s ease;
+    border: 1px solid #E9ECEF;
+  }
+
+  .collapse-indicator svg {
+    width: 14px;
+    height: 14px;
+    color: #6B7280;
+    transition: transform 0.2s ease;
+  }
+  
+  .collapse-indicator:hover {
+    background: #E9ECEF;
+    transform: scale(1.05);
+  }
+
+  .column-card.expanded .collapse-indicator {
+    background: rgba(91, 124, 250, 0.1);
+    border-color: rgba(91, 124, 250, 0.2);
+  }
+
+  .column-card.expanded .collapse-indicator svg {
+    color: #5B7CFA;
+    transform: rotate(180deg);
+  }
+
+  /* Grid布局系统 */
+  .grid-12 {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .col-3 { 
+    grid-column: span 3; 
+    min-width: 0; /* 防止内容溢出 */
+  }
+  .col-2 { 
+    grid-column: span 2; 
+    min-width: 0; /* 防止内容溢出 */
+  }
+  .col-6 { 
+    grid-column: span 6; 
+    min-width: 0; /* 防止内容溢出 */
+  }
+  .col-12 { 
+    grid-column: span 12; 
+    min-width: 0; /* 防止内容溢出 */
+  }
+  
+  /* 表单字段容器 */
+  .field-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  
+  .field-label {
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #374151;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+  }
+  
+  .field-label i {
+    font-size: 16px;
+    color: #6B7280;
+  }
+
+  /* 输入框统一样式 */
+  .form-control, .form-select {
+    height: 40px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    padding: 0 12px;
+    font-size: 14px;
+    transition: var(--transition);
+    min-width: 120px;
+    width: 100%;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+  
+  .form-control:hover, .form-select:hover {
+    border-color: #D1D5DB;
+  }
+
+  .form-control-sm {
+    height: 40px;
+    font-size: 14px;
+    padding: 0 12px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+  
+  .form-control-sm:hover {
+    border-color: #D1D5DB;
+  }
+  
+  .form-select-sm {
+    height: 40px;
+    font-size: 14px;
+    padding: 0 30px 0 12px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+  
+  .form-select-sm:hover {
+    border-color: #D1D5DB;
+  }
+  
+  /* 开关控件样式 */
+  .form-check {
+    padding-left: 0;
+    margin-top: 6px;
+  }
+  
+  .form-switch .form-check-input {
+    width: 40px;
+    height: 20px;
+    background-color: #CBD5E1;
+    border: none;
+    cursor: pointer;
+    margin-right: 8px;
+  }
+  
+  .form-switch .form-check-input:checked {
+    background-color: #5B7CFA;
+  }
+  
+  .form-check-label {
+    font-size: 14px;
+    font-weight: 500;
+    color: #374151;
+    display: flex;
+    align-items: center;
+  }
+
+  /* 下拉框z-index提升 */
+  .form-select {
+    position: relative;
+    z-index: 10;
+  }
+
+  .form-control:focus, .form-select:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    outline: none;
+  }
+
+  .form-control-sm {
+    padding: 0.5rem 0.875rem;
+    font-size: 0.85rem;
+  }
+
+  .btn {
+    border-radius: 8px;
+    font-weight: 500;
+    padding: 0.625rem 1.25rem;
+    transition: var(--transition);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .btn-primary {
+    background: #1890FF;
+    border: none;
+    color: white;
+    border-radius: 8px;
+  }
+
+  .btn-primary:hover {
+    background: #096DD9;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(24, 144, 255, 0.3);
+  }
+
+  .btn-outline-secondary {
+    border-color: var(--border-color);
+    color: var(--text-secondary);
+  }
+
+  .btn-outline-secondary:hover {
+    background-color: var(--bg-hover);
+    border-color: var(--border-color);
+    color: var(--text-primary);
+  }
+
+  .btn-outline-danger {
+    border-color: #e53e3e;
+    color: #e53e3e;
+  }
+
+  .btn-outline-danger:hover {
+    background-color: #e53e3e;
+    color: white;
+  }
+
+  .btn-outline-primary {
+    border-color: #667eea;
+    color: #667eea;
+  }
+
+  .btn-outline-primary:hover {
+    background-color: #667eea;
+    color: white;
+  }
+
+  .actions-container {
+    display: flex;
+    gap: 1rem;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border-color);
+    justify-content: space-between;
+  }
+
+  .toolbar-container {
+    background: #FAFBFC;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 1.5rem;
+    border: 1px solid #F1F3F5;
+  }
+  
+  .add-button-container {
+    margin: 0;
+  }
+  
+  .collapse-buttons {
+    display: flex;
+    gap: 8px;
+  }
+
+  /* 公式输入框增强 */
+  .formula-input-container {
+    position: relative;
+    display: flex;
+    align-items: center;
+    border-radius: 6px;
+  }
+
+  .formula-icon {
+    position: absolute;
+    left: 12px;
+    z-index: 10;
+    color: #5B7CFA;
+    font-weight: bold;
+    font-size: 16px;
+    font-family: monospace;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    background: rgba(91, 124, 250, 0.1);
+    border-radius: 4px;
+  }
+
+  .formula-input-container .col-formula {
+    padding-left: 45px;
+    font-family: 'Courier New', monospace;
+    background-color: #FAFBFC;
+    border: 1px solid var(--border-color);
+    position: relative;
+    transition: all 0.2s ease;
+  }
+
+  .formula-input-container .col-formula:focus {
+    background-color: #FFFFFF;
+    border-color: #5B7CFA;
+    box-shadow: 0 0 0 3px rgba(91, 124, 250, 0.1);
+  }
+  
+  .formula-input-container .col-formula:hover {
+    border-color: #D1D5DB;
+  }
+
+  .formula-expand-btn {
+    position: absolute;
+    right: 8px;
+    background: none;
+    border: none;
+    color: #6B7280;
+    padding: 4px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .formula-expand-btn:hover {
+    background: #F3F4F6;
+    color: #333;
+  }
+
+  /* 拖动句柄优化 */
+  .drag-handle {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    width: 24px;
+    height: 24px;
+    cursor: grab;
+    padding: 8px;
+    border-radius: 6px;
+    transition: background 0.2s ease;
+  }
+
+  .drag-handle:hover {
+    background: #F1F3F5;
+  }
+
+  .drag-handle:active {
+    cursor: grabbing;
+  }
+
+  .drag-icon {
+    width: 14px;
+    height: 14px;
+    color: #B7BCC6;
+  }
+
+  /* Tooltip提示 */
+  .tooltip-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #E5E7EB;
+    color: #6B7280;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: help;
+    margin-left: 4px;
+    vertical-align: middle;
+    position: relative;
+  }
+
+  .tooltip-content {
+    display: none;
+    position: absolute;
+    z-index: 1000;
+    left: 24px;
+    top: -8px;
+    width: 220px;
+    padding: 8px 12px;
+    background: #333333;
+    color: white;
+    border-radius: 6px;
+    font-size: 12px;
+    line-height: 1.4;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  }
+
+  .tooltip-icon:hover .tooltip-content {
+    display: block;
+  }
+
+  /* 底部添加字段按钮 */
+  .add-field-bottom {
+    text-align: center;
+    margin-top: 12px;
+  }
+
+  .add-field-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+    padding: 0 20px;
+    border-radius: 6px;
+    border: 2px dashed #5B7CFA;
+    color: #5B7CFA;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    background: rgba(91, 124, 250, 0.03);
+  }
+
+  .add-field-btn:hover {
+    background: rgba(91, 124, 250, 0.08);
+  }
+
+  .add-icon {
+    margin-right: 6px;
+    font-size: 16px;
+  }
+
+  /* 右下角悬浮按钮 */
+  .floating-add-btn {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 100;
+  }
+
+  .floating-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #5B7CFA;
+    color: white;
+    font-size: 24px;
+    font-weight: 300;
+    text-decoration: none;
+    box-shadow: 0 4px 12px rgba(91, 124, 250, 0.4);
+    transition: all 0.2s ease;
+  }
+
+  .floating-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(91, 124, 250, 0.5);
+    background: #4967e5;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: var(--text-secondary);
+  }
+
+  .empty-state i {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    color: #cbd5e0;
+  }
+
+  .badge-readonly {
+    background-color: rgba(72, 187, 120, 0.1);
+    color: #48bb78;
+  }
+
+  .input-group-text {
+    background-color: var(--bg-light);
+    border-color: var(--border-color);
+  }
+
+  @media (max-width: 992px) {
+    /* 中等屏幕调整 */
+    .col-3 { grid-column: span 6; }
+    .col-2 { grid-column: span 4; }
+    .field-title {
+      max-width: 120px;
+    }
+  }
+  
+  @media (max-width: 768px) {
+    /* 小屏幕调整 */
+    .toolbar-container {
+      flex-direction: column;
+      gap: 16px;
+      align-items: stretch;
+    }
+    
+    .collapse-buttons {
+      justify-content: center;
+    }
+    
+    .grid-12 {
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    
+    .column-card {
+      padding: 0;
+    }
+
+    .form-control, .form-select {
+      margin-bottom: 0.75rem;
+      width: 100%;
+    }
+
+    .actions-container {
+      flex-direction: column;
+    }
+
+    .btn {
+      width: 100%;
+    }
+    
+    .field-title {
+      max-width: none;
+      white-space: normal;
+    }
+    
+    .column-card-header {
+      flex-wrap: wrap;
+      padding-bottom: 14px;
+    }
+    
+    .collapse-indicator {
+      margin-left: 0;
+      margin-right: auto;
+    }
+  }
+</style>
+
+<div class="container">
+  <!-- 页面头部 -->
+  <div class="page-header">
+    <div class="container">
+      <div class="header-content">
+        <div>
+          <h1 class="page-title">
+            <i class="bi bi-table"></i>
+            列配置 - {{ machine_display or machine_key }}
+          </h1>
+          <p class="page-subtitle">
+            在此编辑列配置。保存后会返回当前机台页面。
+          </p>
+        </div>
+        <div class="header-info">
+          <div class="info-item">
+            <span class="info-label">配置说明</span>
+            <div class="info-tooltip">
+              <span class="tooltip-icon">?</span>
+              <div class="tooltip-content">
+                字段配置决定了表格中各列的显示格式、输入规则和数据计算方式
+              </div>
+            </div>
+          </div>
+          <div class="info-item">
+            <span class="info-label">当前列数</span>
+            <span class="info-value">{{ columns|length if columns else 0 }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <form id="colsPageForm">
+    <!-- 工具栏 -->
+    <div class="toolbar-container d-flex justify-content-between align-items-center mb-3">
+      <div class="add-button-container">
+        <button type="button" class="btn btn-outline-primary" id="addColPageBtn">
+          <i class="bi bi-plus-circle"></i>
+          添加新列
+        </button>
+      </div>
+      <div class="collapse-buttons">
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="expandAllBtn">
+          <i class="bi bi-chevron-down"></i>
+          展开全部
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="collapseAllBtn">
+          <i class="bi bi-chevron-up"></i>
+          折叠全部
+        </button>
+      </div>
+    </div>
+
+    <!-- 列表区域 -->
+    <div id="colsPageList">
+      {% if columns %}
+        {% for col in columns %}
+        <div class="column-card" data-col-id="{{ col.id }}">
+          <div class="column-card-header" data-action="toggle">
+            <div class="drag-handle" title="拖动此区域可调整列顺序">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" class="drag-icon">
+                <path d="M3 15h18v-2H3v2zm0 4h18v-2H3v2zm0-8h18V9H3v2zm0-4h18V5H3v2z"/>
+              </svg>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" class="drag-icon">
+                <path d="M3 15h18v-2H3v2zm0 4h18v-2H3v2zm0-8h18V9H3v2zm0-4h18V5H3v2z"/>
+              </svg>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" class="drag-icon">
+                <path d="M3 15h18v-2H3v2zm0 4h18v-2H3v2zm0-8h18V9H3v2zm0-4h18V5H3v2z"/>
+              </svg>
+            </div>
+            <div class="column-card-identity">
+              <span class="field-badge">列 #{{ loop.index }}</span>
+              <span class="field-id">{{ col.key }}</span>
+              <span class="field-title">{{ col.title }}</span>
+              <span class="field-type">
+                {% if col.data_type == 'text' %}文本
+                {% elif col.data_type == 'date' %}日期
+                {% elif col.data_type == 'integer' %}整数
+                {% elif col.data_type == 'decimal' or col.data_type == 'number' %}小数
+                {% elif col.data_type == 'percent' %}百分数
+                {% else %}{{ col.data_type }}
+                {% endif %}
+              </span>
+            </div>
+            <div class="collapse-indicator">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M7 10l5 5 5-5z"/>
+              </svg>
+            </div>
+            <button type="button" class="column-card-delete" title="删除此列" data-action="delete" data-col-id="{{ col.id }}" data-col-title="{{ col.title or col.key }}">
+              <i class="bi bi-trash"></i>
+            </button>
+          </div>
+          <div class="column-card-body">
+            <div class="grid-12">
+              <div class="col-3 mb-3">
+                <div class="d-flex flex-column">
+                  <label class="form-label fw-semibold mb-2">
+                    <i class="bi bi-key"></i>
+                    列 ID
+                    <span class="tooltip-icon">?</span>
+                    <span class="tooltip-content">列的唯一标识符，只能包含英文字母、数字和下划线</span>
+                  </label>
+                  <input class="form-control form-control-sm col-id" placeholder="英文标识，如: STD" value="{{ col.key }}">
+                </div>
+              </div>
+              <div class="col-3 mb-3">
+                <div class="d-flex flex-column">
+                  <label class="form-label fw-semibold mb-2">
+                    <i class="bi bi-fonts"></i>
+                    列名
+                  </label>
+                  <input class="form-control form-control-sm col-name" placeholder="显示名称，可中文" value="{{ col.title }}">
+                </div>
+              </div>
+              <div class="col-2 mb-3">
+                <div class="d-flex flex-column">
+                  <label class="form-label fw-semibold mb-2">
+                    <i class="bi bi-ui-checks-grid"></i>
+                    数据类型
+                    <span class="tooltip-icon">?</span>
+                    <span class="tooltip-content">选择该字段的数据类型，影响输入验证和显示格式</span>
+                  </label>
+                  <select class="form-select form-select-sm col-data-type">
+                    <option value="text" {% if col.data_type == 'text' %}selected{% endif %}>文本</option>
+                    <option value="date" {% if col.data_type == 'date' %}selected{% endif %}>日期</option>
+                    <option value="integer" {% if col.data_type == 'integer' %}selected{% endif %}>整数</option>
+                    <option value="decimal" {% if col.data_type == 'decimal' or col.data_type == 'number' %}selected{% endif %}>小数</option>
+                    <option value="percent" {% if col.data_type == 'percent' %}selected{% endif %}>百分数</option>
+                  </select>
+                </div>
+              </div>
+              <div class="col-2 mb-3">
+                <div class="d-flex flex-column">
+                  <label class="form-label fw-semibold mb-2">
+                    <i class="bi bi-hash"></i>
+                    小数位数
+                  </label>
+                  <input class="form-control form-control-sm col-precision" type="number" min="0" max="10" value="{{ col.precision|default('') }}">
+                </div>
+              </div>
+              <div class="col-2 mb-3">
+                <div class="d-flex flex-column">
+                  <label class="form-label fw-semibold mb-2">
+                    <i class="bi bi-shield-check"></i>
+                    只读
+                  </label>
+                  <div class="form-check form-switch mt-2">
+                    <input class="form-check-input col-readonly" type="checkbox" id="readonly_{{ col.id }}" {% if col.is_readonly %}checked{% endif %}>
+                    <label class="form-check-label" for="readonly_{{ col.id }}">
+                      <span class="{% if col.is_readonly %}badge-readonly badge{% endif %}">{{ '是' if col.is_readonly else '否' }}</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="grid-12">
+              <div class="col-12 mb-3">
+                <div class="d-flex flex-column">
+                  <label class="form-label fw-semibold mb-2">
+                    <i class="bi bi-calculator"></i>
+                    公式（可选）
+                    <span class="tooltip-icon">?</span>
+                    <span class="tooltip-content">支持数学函数如 AVG(), SUM(), MAX() 等，例如：STD(col_A,col_B)</span>
+                  </label>
+                  <div class="formula-input-container position-relative">
+                    <span class="formula-icon">fx</span>
+                    <input class="form-control col-formula" placeholder="如: STD(col_A,col_B)" value="{{ col.formula or '' }}">
+                  </div>
+                  <div class="form-text">示例：STD(col_A,col_B) 或 AVG(intensity1,intensity2)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="column-card-footer">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-action="toggle">
+              <i class="bi bi-chevron-up"></i> 收起
+            </button>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state column-card">
+          <div class="column-card-header">
+            <div class="column-card-identity">
+              <span class="field-badge">暂无列</span>
+              <span class="field-title">点击上方按钮开始添加字段</span>
+            </div>
+          </div>
+          <div class="column-card-body" style="max-height: none; padding: 20px 16px;">
+            <i class="bi bi-inbox" style="font-size: 2rem; color: #CBD5E0;"></i>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- 操作按钮 -->
+    <div class="actions-container">
+      <a class="btn btn-outline-secondary" href="{{ url_for(page_endpoint, sheet_id=sheet_id) }}">
+        <i class="bi bi-arrow-left"></i>
+        取消
+      </a>
+      <button type="button" class="btn btn-primary" id="saveColsPageBtn">
+        <i class="bi bi-check-circle"></i>
+        保存配置
+      </button>
+    </div>
+  </form>
+  
+  <!-- 底部添加新列按钮 -->
+  <div class="add-field-bottom" {% if not columns %}style="display:none;"{% endif %}>
+    <a href="#" class="add-field-btn" id="addColPageBottomBtn">
+      <span class="add-icon">+</span> 添加新字段
+    </a>
+  </div>
+  
+  <!-- 右下角悬浮按钮 -->
+  <div class="floating-add-btn">
+    <a href="#" class="floating-btn" id="addColPageFloatBtn" title="添加新字段">
+      <span>+</span>
+    </a>
+  </div>
+</div>
+
+<script>
+// 全局变量，用于跟踪未保存的更改
+let hasUnsavedChanges = false;
+// 标记当前是否正在保存，避免 beforeunload 在保存过程中弹出
+let isSaving = false;
+
+// 全局对象，用于存储页面函数
+window.ColumnPage = {};
+
+document.addEventListener('DOMContentLoaded', function () {
+  const mk = '{{ machine_lower }}';
+  const listEl = document.getElementById('colsPageList');
+  const addBtn = document.getElementById('addColPageBtn');
+  let nextId = 1000; // 用于新添加列的ID
+  // 未保存更改标志与辅助函数
+  // hasUnsavedChanges 已在全局定义
+  function markUnsaved() {
+    hasUnsavedChanges = true;
+    document.getElementById('unsavedNotice')?.classList.add('show');
+  }
+  function clearUnsaved() {
+    hasUnsavedChanges = false;
+    document.getElementById('unsavedNotice')?.classList.remove('show');
+  }
+  
+  // 调试信息
+  console.log('页面初始化', {
+    machine_key: mk,
+    list_element: !!listEl,
+    add_button: !!addBtn,
+    columns_count: listEl ? listEl.querySelectorAll('.column-card:not(.empty-state)').length : 0
+  });
+
+  // 创建新行的函数
+  function makeRow(col) {
+    const id = col && col.id ? col.id : '';
+    const name = col && col.title ? col.title : '';
+    const key = col && col.key ? col.key : '';
+    const readonly = col && col.is_readonly ? 'checked' : '';
+    const formula = col && col.formula ? col.formula : '';
+    const dataType = col && col.data_type ? col.data_type : 'text';
+    const precision = col && col.precision ? col.precision : '';
+    const tempId = `temp_${nextId++}`;
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'column-card';
+    wrapper.setAttribute('data-col-id', id || tempId);
+    
+    // 添加入场动画
+    wrapper.style.opacity = '0';
+    wrapper.style.transform = 'translateY(20px)';
+    
+    // 获取当前列数，用于显示序号
+    const currentColumns = listEl.querySelectorAll('.column-card:not(.empty-state)').length;
+    
+    // 数据类型文本映射
+    const dataTypeText = {
+      'text': '文本',
+      'integer': '整数',
+      'decimal': '小数',
+      'number': '小数',
+      'percent': '百分数'
+    };
+    
+    wrapper.innerHTML = `
+      <div class="column-card-header" data-action="toggle">
+        <div class="drag-handle" title="拖动此区域可调整列顺序">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" class="drag-icon">
+            <path d="M3 15h18v-2H3v2zm0 4h18v-2H3v2zm0-8h18V9H3v2zm0-4h18V5H3v2z"/>
+          </svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" class="drag-icon">
+            <path d="M3 15h18v-2H3v2zm0 4h18v-2H3v2zm0-8h18V9H3v2zm0-4h18V5H3v2z"/>
+          </svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" class="drag-icon">
+            <path d="M3 15h18v-2H3v2zm0 4h18v-2H3v2zm0-8h18V9H3v2zm0-4h18V5H3v2z"/>
+          </svg>
+        </div>
+        <div class="column-card-identity">
+          <span class="field-badge">列 #${currentColumns + 1}</span>
+          <span class="field-id">${key || 'new_col'}</span>
+          <span class="field-title">${name || '新列'}</span>
+          <span class="field-type">${dataTypeText[dataType] || dataType}</span>
+        </div>
+        <div class="collapse-indicator">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M7 10l5 5 5-5z"/>
+          </svg>
+        </div>
+        <button type="button" class="column-card-delete" title="删除此列" data-action="delete" data-col-id="${id || tempId}" data-col-title="${name || key || '新列'}">
+          <i class="bi bi-trash"></i>
+        </button>
+      </div>
+      <div class="column-card-body">
+        <div class="grid-12">
+          <div class="col-3 mb-3">
+            <div class="d-flex flex-column">
+              <label class="form-label fw-semibold mb-2">
+                <i class="bi bi-key"></i>
+                列 ID
+                <span class="tooltip-icon">?</span>
+                <span class="tooltip-content">列的唯一标识符，只能包含英文字母、数字和下划线</span>
+              </label>
+              <input class="form-control form-control-sm col-id" placeholder="英文标识，如: STD" value="${key}">
+            </div>
+          </div>
+          <div class="col-3 mb-3">
+            <div class="d-flex flex-column">
+              <label class="form-label fw-semibold mb-2">
+                <i class="bi bi-fonts"></i>
+                列名
+              </label>
+              <input class="form-control form-control-sm col-name" placeholder="显示名称，可中文" value="${name}">
+            </div>
+          </div>
+          <div class="col-2 mb-3">
+            <div class="d-flex flex-column">
+              <label class="form-label fw-semibold mb-2">
+                <i class="bi bi-ui-checks-grid"></i>
+                数据类型
+                <span class="tooltip-icon">?</span>
+                <span class="tooltip-content">选择该字段的数据类型，影响输入验证和显示格式</span>
+              </label>
+              <select class="form-select form-select-sm col-data-type">
+                <option value="text" ${dataType === 'text' ? 'selected' : ''}>文本</option>
+                <option value="integer" ${dataType === 'integer' ? 'selected' : ''}>整数</option>
+                <option value="decimal" ${dataType === 'decimal' || dataType === 'number' ? 'selected' : ''}>小数</option>
+                <option value="percent" ${dataType === 'percent' ? 'selected' : ''}>百分数</option>
+              </select>
+            </div>
+          </div>
+          <div class="col-2 mb-3">
+            <div class="d-flex flex-column">
+              <label class="form-label fw-semibold mb-2">
+                <i class="bi bi-hash"></i>
+                小数位数
+              </label>
+              <input class="form-control form-control-sm col-precision" type="number" min="0" max="10" value="${precision}">
+            </div>
+          </div>
+          <div class="col-2 mb-3">
+            <div class="d-flex flex-column">
+              <label class="form-label fw-semibold mb-2">
+                <i class="bi bi-shield-check"></i>
+                只读
+              </label>
+              <div class="form-check form-switch mt-2">
+                <input class="form-check-input col-readonly" type="checkbox" id="readonly_${id || tempId}" ${readonly}>
+                <label class="form-check-label" for="readonly_${id || tempId}">
+                  <span class="${readonly ? 'badge-readonly badge' : ''}">${readonly ? '是' : '否'}</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="grid-12">
+          <div class="col-12 mb-3">
+            <div class="d-flex flex-column">
+              <label class="form-label fw-semibold mb-2">
+                <i class="bi bi-calculator"></i>
+                公式（可选）
+                <span class="tooltip-icon">?</span>
+                <span class="tooltip-content">支持数学函数如 AVG(), SUM(), MAX() 等，例如：STD(col_A,col_B)</span>
+              </label>
+              <div class="formula-input-container position-relative">
+                <span class="formula-icon">fx</span>
+                <input class="form-control col-formula" placeholder="如: STD(col_A,col_B)" value="${formula}">
+              </div>
+              <div class="form-text">示例：STD(col_A,col_B) 或 AVG(intensity1,intensity2)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="column-card-footer">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-action="toggle">
+          <i class="bi bi-chevron-up"></i> 收起
+        </button>
+      </div>
+    `;
+    // 为新创建行的输入绑定变化监听，标记为未保存
+    wrapper.querySelectorAll('input, select').forEach(el => {
+      el.addEventListener('change', markUnsaved);
+    });
+    
+    // 为只读开关添加事件
+    wrapper.querySelector('.col-readonly').addEventListener('change', function() {
+      const badge = this.nextElementSibling.querySelector('span');
+      if (this.checked) {
+        badge.textContent = '是';
+        badge.className = 'badge-readonly badge';
+      } else {
+        badge.textContent = '否';
+        badge.className = '';
+      }
+      
+      // 更新折叠视图中的类型显示
+      updateCollapsedView(wrapper);
+    });
+    
+    // 为数据类型选择添加事件
+    wrapper.querySelector('.col-data-type').addEventListener('change', function() {
+      // 更新折叠视图中的类型显示
+      updateCollapsedView(wrapper);
+    });
+    
+    // 触发入场动画
+    setTimeout(() => {
+      wrapper.style.transition = 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
+      wrapper.style.opacity = '1';
+      wrapper.style.transform = 'translateY(0)';
+    }, 10);
+    
+    return wrapper;
+  }
+  
+  // 更新折叠视图中的信息
+  function updateCollapsedView(card) {
+    const titleInput = card.querySelector('.col-name');
+    const typeSelect = card.querySelector('.col-data-type');
+    const titleDisplay = card.querySelector('.field-title');
+    const typeDisplay = card.querySelector('.field-type');
+    
+    if (titleInput && titleDisplay) {
+      titleDisplay.textContent = titleInput.value || '未命名';
+    }
+    
+    if (typeSelect && typeDisplay) {
+      const dataTypeText = {
+        'text': '文本',
+        'integer': '整数',
+        'decimal': '小数',
+        'number': '小数',
+        'percent': '百分数'
+      };
+      typeDisplay.textContent = dataTypeText[typeSelect.value] || typeSelect.value;
+    }
+  }
+
+  // 检查是否显示空状态
+  function checkEmptyState() {
+    const cards = listEl.querySelectorAll('.column-card:not(.empty-state)');
+    const emptyState = listEl.querySelector('.empty-state');
+    
+    if (cards.length === 0 && !emptyState) {
+      const emptyDiv = document.createElement('div');
+      emptyDiv.className = 'empty-state column-card';
+      emptyDiv.innerHTML = `
+        <i class="bi bi-inbox"></i>
+        <h5>暂无列配置</h5>
+        <p>点击上方"添加新列"按钮开始配置</p>
+      `;
+      listEl.appendChild(emptyDiv);
+    } else if (cards.length > 0 && emptyState) {
+      emptyState.remove();
+    }
+  }
+
+  // 添加新列按钮事件
+  function addNewColumn() {
+    // 移除空状态（如果存在）
+    const emptyState = listEl.querySelector('.empty-state');
+    if (emptyState) emptyState.remove();
+    
+    // 添加新列并聚焦到列ID输入框
+    const newRow = makeRow({});
+    listEl.appendChild(newRow);
+    
+    // 添加拖拽事件
+    initDragEvents(newRow);
+    
+    // 更新序号
+    window.ColumnPage.updateFieldNumbers();
+    
+    // 显示底部添加按钮（如果隐藏）
+    const bottomAddBtn = document.getElementById('addColPageBottomBtn');
+    const bottomAddContainer = document.querySelector('.add-field-bottom');
+    if (bottomAddBtn && bottomAddContainer) {
+      bottomAddContainer.style.display = 'block';
+    }
+    
+    // 为输入框添加失焦事件，以便更新折叠视图
+    newRow.querySelector('.col-name').addEventListener('blur', function() {
+      updateCollapsedView(newRow);
+    });
+    
+    // 聚焦到第一个输入框
+    setTimeout(() => {
+      newRow.querySelector('.col-id').focus();
+    }, 300);
+  }
+  
+  // 绑定所有添加按钮的点击事件
+  if (addBtn && listEl) {
+    console.log('添加按钮找到，绑定事件');
+    addBtn.addEventListener('click', function(e) {
+      console.log('添加按钮被点击');
+      e.preventDefault();
+      addNewColumn();
+    });
+  } else {
+    console.error('无法找到添加按钮或列表元素', { addBtn: !!addBtn, listEl: !!listEl });
+  }
+  
+  // 底部添加按钮
+  const bottomAddBtn = document.getElementById('addColPageBottomBtn');
+  if (bottomAddBtn) {
+    console.log('底部添加按钮找到，绑定事件');
+    bottomAddBtn.addEventListener('click', (e) => {
+      console.log('底部添加按钮被点击');
+      e.preventDefault();
+      addNewColumn();
+    });
+  } else {
+    console.log('未找到底部添加按钮');
+  }
+  
+  // 悬浮添加按钮
+  const floatAddBtn = document.getElementById('addColPageFloatBtn');
+  if (floatAddBtn) {
+    console.log('悬浮添加按钮找到，绑定事件');
+    floatAddBtn.addEventListener('click', (e) => {
+      console.log('悬浮添加按钮被点击');
+      e.preventDefault();
+      addNewColumn();
+      // 平滑滚动到新添加的列
+      setTimeout(() => {
+        document.querySelector('.column-card:last-child').scrollIntoView({
+          behavior: 'smooth'
+        });
+      }, 100);
+    });
+  } else {
+    console.log('未找到悬浮添加按钮');
+  }
+  
+  // 初始化拖拽功能
+  function initDragEvents(card) {
+    const dragHandle = card.querySelector('.drag-handle');
+    if (!dragHandle) {
+      console.error('拖动手柄未找到', card);
+      return;
+    }
+    
+    // 移除卡片的draggable属性，只有拖动手柄可拖动
+    card.removeAttribute('draggable');
+    
+    // 为拖动手柄添加拖动事件
+    dragHandle.setAttribute('draggable', 'true');
+    
+    // 当用户开始与拖动手柄交互时
+    dragHandle.addEventListener('mousedown', (e) => {
+      e.stopPropagation(); // 阻止事件冒泡，防止触发折叠
+      dragHandle.style.cursor = 'grabbing';
+    });
+    
+    dragHandle.addEventListener('mouseup', () => {
+      dragHandle.style.cursor = 'grab';
+    });
+    
+    // 拖动开始 - 只在手柄上
+    dragHandle.addEventListener('dragstart', (e) => {
+      e.stopPropagation(); // 阻止事件冒泡，防止触发折叠
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/html', card.innerHTML);
+      card.classList.add('dragging');
+      card.style.opacity = '0.6';
+      window.draggedElement = card;
+      console.log('开始拖动元素', card);
+    });
+    
+    // 拖动结束 - 只在手柄上
+    dragHandle.addEventListener('dragend', (e) => {
+      card.classList.remove('dragging');
+      card.style.opacity = '';
+      dragHandle.style.cursor = '';
+      card.style.transform = '';
+      window.draggedElement = null;
+      console.log('拖动结束');
+    });
+    
+    // 拖动经过 - 在卡片上
+    card.addEventListener('dragover', (e) => {
+      if (e.preventDefault) {
+        e.preventDefault();
+      }
+      e.dataTransfer.dropEffect = 'move';
+      
+      if (window.draggedElement && window.draggedElement !== card) {
+        const rect = card.getBoundingClientRect();
+        const midpoint = rect.top + rect.height / 2;
+        
+        // 移除所有占位符
+        const placeholders = listEl.querySelectorAll('.drag-placeholder');
+        placeholders.forEach(p => p.remove());
+        
+        if (e.clientY < midpoint) {
+          // 如果拖动到元素上半部分，将元素插入到当前元素之前
+          card.parentNode.insertBefore(window.draggedElement, card);
+        } else {
+          // 如果拖动到元素下半部分，将元素插入到当前元素之后
+          card.parentNode.insertBefore(window.draggedElement, card.nextSibling);
+        }
+      }
+      
+      return false;
+    });
+    
+    // 拖动进入元素 - 在卡片上
+    card.addEventListener('dragenter', (e) => {
+      if (window.draggedElement && window.draggedElement !== card) {
+        card.style.transform = 'translateY(5px)';
+        card.style.boxShadow = '0 10px 25px rgba(102, 126, 234, 0.3)';
+      }
+    });
+    
+    // 拖动离开元素 - 在卡片上
+    card.addEventListener('dragleave', (e) => {
+      if (window.draggedElement && window.draggedElement !== card) {
+        card.style.transform = '';
+        card.style.boxShadow = '';
+      }
+    });
+    
+    // 拖动放置 - 在卡片上
+    card.addEventListener('drop', (e) => {
+      e.preventDefault();
+      card.style.transform = '';
+      card.style.boxShadow = '';
+      
+      // 移除所有占位符
+      const placeholders = listEl.querySelectorAll('.drag-placeholder');
+      placeholders.forEach(p => p.remove());
+      
+      // 更新序号
+      window.ColumnPage.updateFieldNumbers();
+      
+      return false;
+    });
+  }
+  
+  // 初始化现有卡片的拖拽功能 - 确保DOM加载完成后再执行
+  function initDragEventsForAllCards() {
+    // 延迟执行，确保所有元素已正确渲染
+    setTimeout(() => {
+      listEl.querySelectorAll('.column-card').forEach(card => {
+        initDragEvents(card);
+      });
+    }, 100);
+  }
+  
+  // 更新字段编号
+  function updateFieldNumbers() {
+    const allDraggables = Array.from(document.querySelectorAll('.column-card:not(.empty-state)'));
+    
+    allDraggables.forEach((card, index) => {
+      const badge = card.querySelector('.field-badge');
+      if (badge) {
+        badge.textContent = `列 #${index + 1}`;
+      }
+    });
+  }
+  
+  // 折叠/展开卡片
+  window.toggleCollapse = function(card) {
+    console.log('toggleCollapse被调用', card);
+    if (!card.classList.contains('column-card')) {
+      card = card.closest('.column-card');
+    }
+    
+    if (card) {
+      const wasExpanded = card.classList.contains('expanded');
+      card.classList.toggle('expanded');
+      const isExpanded = card.classList.contains('expanded');
+      console.log('卡片状态改变', { wasExpanded, isExpanded });
+      
+      // 更新拖动手柄，防止拖动时触发折叠
+      const dragHandle = card.querySelector('.drag-handle');
+      if (dragHandle) {
+        if (card.classList.contains('expanded')) {
+          dragHandle.style.pointerEvents = 'auto';
+        } else {
+          // 折叠状态下，允许拖动
+          dragHandle.style.pointerEvents = 'auto';
+        }
+      }
+    } else {
+      console.error('未找到卡片元素');
+    }
+  }
+
+  // 将用于 inline onclick 的函数暴露到全局，确保模板内调用有效
+  window.toggleCollapse = toggleCollapse;
+  // 将所有需要的函数添加到全局对象
+  window.ColumnPage.deleteColumn = deleteColumn;
+  window.ColumnPage.updateFieldNumbers = updateFieldNumbers;
+  window.ColumnPage.checkEmptyState = checkEmptyState;
+  
+  // 同时也将函数直接挂载到window对象，以便内联事件处理可以访问
+  window.deleteColumn = deleteColumn;
+  window.updateFieldNumbers = updateFieldNumbers;
+  window.checkEmptyState = checkEmptyState;
+  
+  // 删除列（统一实现：支持临时列和已保存列）
+  function deleteColumn(colId, colTitle) {
+    console.log('deleteColumn called', { colId, colTitle, mk });
+    // 处理临时列：直接从 DOM 删除
+    if (!colId || String(colId).startsWith('temp_')) {
+      const card = document.querySelector(`[data-col-id="${colId}"]`);
+      if (card) {
+        card.style.transition = 'all 0.25s ease';
+        card.style.opacity = '0';
+        card.style.transform = 'translateX(-12px)';
+        setTimeout(() => {
+          card.remove();
+          window.ColumnPage.updateFieldNumbers();
+          checkEmptyState();
+        }, 200);
+      }
+      return;
+    }
+
+    if (!confirmWithModal(`确定要删除列"${colTitle}"吗？此操作不可撤销。`)) return;
+
+    const url = `/machine/baseline/${mk}/columns/${colId}/delete`;
+    fetch(url, { method: 'POST' })
+      .then(r => {
+        if (r.redirected) return { ok: true };
+        if (r.status >= 200 && r.status < 300) return r.text().then(() => ({ ok: true }));
+        return r.text().then(t => { throw new Error(t || '删除失败'); });
+      })
+      .then(() => {
+        const card = document.querySelector(`[data-col-id="${colId}"]`);
+        if (card) {
+          card.style.transition = 'all 0.25s ease';
+          card.style.opacity = '0';
+          card.style.transform = 'translateX(-12px)';
+          setTimeout(() => {
+            card.remove();
+            window.ColumnPage.updateFieldNumbers();
+            window.ColumnPage.checkEmptyState();
+          }, 200);
+        } else {
+          window.ColumnPage.updateFieldNumbers();
+          checkEmptyState();
+        }
+      })
+      .catch(err => {
+        console.error(err);
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'alert alert-danger alert-dismissible fade show mt-3';
+        errorDiv.innerHTML = `
+          <i class="bi bi-exclamation-octagon me-2"></i>
+          ${err.message || '删除失败，请重试'}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        `;
+        const oldAlert = document.querySelector('.alert');
+        if (oldAlert) oldAlert.remove();
+        document.querySelector('.page-header').after(errorDiv);
+      });
+  }
+  
+  // 初始化所有现有卡片
+  initDragEventsForAllCards();
+  
+  // 为现有卡片添加失焦事件并确保默认折叠
+  document.querySelectorAll('.column-card:not(.empty-state)').forEach(card => {
+    // 为输入框添加失焦事件
+    card.querySelector('.col-name')?.addEventListener('blur', function() {
+      updateCollapsedView(card);
+    });
+    // 确保页面载入时卡片是折叠状态
+    card.classList.remove('expanded');
+    // 绑定变更事件以标记未保存
+    card.querySelectorAll('input, select').forEach(el => {
+      el.addEventListener('change', markUnsaved);
+    });
+  });
+  
+  // 全部展开按钮
+  const expandAllBtn = document.getElementById('expandAllBtn');
+  if (expandAllBtn) {
+    console.log('展开全部按钮找到，绑定事件');
+    expandAllBtn.addEventListener('click', function() {
+      console.log('展开全部按钮被点击');
+      document.querySelectorAll('.column-card:not(.empty-state)').forEach(card => {
+        card.classList.add('expanded');
+      });
+    });
+  } else {
+    console.log('未找到展开全部按钮');
+  }
+  
+  // 全部折叠按钮
+  const collapseAllBtn = document.getElementById('collapseAllBtn');
+  if (collapseAllBtn) {
+    console.log('折叠全部按钮找到，绑定事件');
+    collapseAllBtn.addEventListener('click', function() {
+      console.log('折叠全部按钮被点击');
+      document.querySelectorAll('.column-card:not(.empty-state)').forEach(card => {
+        card.classList.remove('expanded');
+      });
+    });
+  } else {
+    console.log('未找到折叠全部按钮');
+  }
+
+  // 事件委托：处理折叠与删除（使用 data-action）
+  listEl.addEventListener('click', function (e) {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+
+    const action = btn.getAttribute('data-action');
+    if (action === 'toggle') {
+      const card = btn.closest('.column-card');
+      if (card) toggleCollapse(card);
+      return;
+    }
+
+    if (action === 'delete') {
+      e.stopPropagation();
+      const colId = btn.getAttribute('data-col-id');
+      const colTitle = btn.getAttribute('data-col-title') || btn.dataset.colTitle || '';
+      deleteColumn(colId, colTitle);
+      return;
+    }
+  });
+  
+  // 为列表容器添加拖放事件
+  listEl.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    
+    // 如果拖动到列表底部，检查是否需要添加占位符
+    if (window.draggedElement) {
+      const rect = listEl.getBoundingClientRect();
+      const isNearBottom = e.clientY > rect.bottom - 50;
+      
+      if (isNearBottom) {
+        // 移除现有占位符
+        const placeholders = listEl.querySelectorAll('.drag-placeholder');
+        placeholders.forEach(p => p.remove());
+        
+        // 在底部添加占位符
+        const placeholder = document.createElement('div');
+        placeholder.className = 'drag-placeholder';
+        placeholder.textContent = '放置到此处';
+        listEl.appendChild(placeholder);
+      }
+    }
+  });
+  
+  listEl.addEventListener('dragleave', (e) => {
+    // 检查是否真正离开了列表区域
+    const rect = listEl.getBoundingClientRect();
+    if (e.clientX < rect.left || e.clientX > rect.right || 
+        e.clientY < rect.top || e.clientY > rect.bottom) {
+      // 移除所有占位符
+      const placeholders = listEl.querySelectorAll('.drag-placeholder');
+      placeholders.forEach(p => p.remove());
+    }
+  });
+  
+  listEl.addEventListener('drop', (e) => {
+    e.preventDefault();
+    
+    // 如果拖动到占位符位置，则将元素添加到列表末尾
+    const placeholder = e.target.closest('.drag-placeholder');
+    if (placeholder && window.draggedElement) {
+      listEl.insertBefore(window.draggedElement, placeholder);
+      placeholder.remove();
+    }
+    
+    // 移除所有占位符
+    const placeholders = listEl.querySelectorAll('.drag-placeholder');
+    placeholders.forEach(p => p.remove());
+    
+    // 更新序号
+    updateFieldNumbers();
+  });
+
+  // 保存按钮事件
+  const saveBtn = document.getElementById('saveColsPageBtn');
+  if (saveBtn) {
+    saveBtn.addEventListener('click', function() {
+      // 添加加载状态
+      const originalContent = this.innerHTML;
+      this.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>保存中...';
+      this.disabled = true;
+      // 标记正在保存，避免 beforeunload 弹窗竞态
+      isSaving = true;
+      
+      const items = [];
+      let hasError = false;
+      
+      // 验证并收集所有列配置
+      const cards = listEl.querySelectorAll('.column-card:not(.empty-state)');
+      cards.forEach((card, index) => {
+        const cidAttr = card.getAttribute('data-col-id');
+        const cid = cidAttr && !cidAttr.startsWith('temp_') ? parseInt(cidAttr, 10) : null;
+        const key = card.querySelector('.col-id').value.trim();
+        const title = card.querySelector('.col-name').value.trim();
+        const dataType = card.querySelector('.col-data-type').value.trim();
+        const readonly = !!card.querySelector('.col-readonly').checked;
+        const formula = card.querySelector('.col-formula').value.trim();
+        
+        // 验证必填字段
+        if (!key || !title) {
+          card.querySelector('.col-id').classList.add('is-invalid');
+          card.querySelector('.col-name').classList.add('is-invalid');
+          hasError = true;
+        } else {
+          card.querySelector('.col-id').classList.remove('is-invalid');
+          card.querySelector('.col-name').classList.remove('is-invalid');
+          // 添加排序顺序和数据类型
+          items.push({ 
+            id: cid, 
+            key: key, 
+            title: title, 
+            data_type: dataType,
+            is_readonly: readonly, 
+            formula: formula,
+            order_index: index + 1  // 更新排序顺序
+          });
+        }
+      });
+      
+      // 如果有验证错误，显示提示并恢复按钮状态
+      if (hasError) {
+        this.innerHTML = originalContent;
+        this.disabled = false;
+        isSaving = false;
+        
+        // 创建提示
+        const alertDiv = document.createElement('div');
+        alertDiv.className = 'alert alert-warning alert-dismissible fade show mt-3';
+        alertDiv.innerHTML = `
+          <i class="bi bi-exclamation-triangle me-2"></i>
+          请填写所有必填字段（列ID和列名）
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        `;
+        
+        // 移除之前的警告
+        const oldAlert = document.querySelector('.alert');
+        if (oldAlert) oldAlert.remove();
+        
+        // 添加新警告
+        document.querySelector('.page-header').after(alertDiv);
+        
+        // 滚动到第一个错误字段
+        document.querySelector('.is-invalid').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        
+        return;
+      }
+      
+      // 发送保存请求
+      fetch(`/machine/api/${mk}/columns/save`, {
+        method: 'POST', 
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sheet_id: {{ sheet_id }}, columns: items })
+      })
+      .then(r => r.json())
+      .then(j => {
+        if (j && j.status === 'ok') {
+          // 在导航前清除未保存状态，防止 beforeunload 弹窗出现
+          clearUnsaved();
+          isSaving = false;
+
+          // 显示成功提示
+          const successDiv = document.createElement('div');
+          successDiv.className = 'alert alert-success alert-dismissible fade show mt-3';
+          successDiv.innerHTML = `
+            <i class="bi bi-check-circle me-2"></i>
+            保存成功！正在跳转...
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          `;
+          
+          // 移除之前的警告
+          const oldAlert = document.querySelector('.alert');
+          if (oldAlert) oldAlert.remove();
+          
+          // 添加成功提示
+          document.querySelector('.page-header').after(successDiv);
+          
+          // 延迟跳转，让用户看到成功提示
+          setTimeout(() => {
+           window.location = '{{ url_for(page_endpoint, sheet_id=sheet_id) }}';
+          }, 1000);
+        } else {
+          throw new Error((j && j.msg) || '保存失败');
+        }
+      })
+      .catch(err => {
+        console.error(err);
+        
+        // 恢复按钮状态
+        this.innerHTML = originalContent;
+        this.disabled = false;
+        isSaving = false;
+        
+        // 显示错误提示
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'alert alert-danger alert-dismissible fade show mt-3';
+        errorDiv.innerHTML = `
+          <i class="bi bi-exclamation-octagon me-2"></i>
+          ${err.message || '保存失败，请重试'}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        `;
+        
+        // 移除之前的警告
+        const oldAlert = document.querySelector('.alert');
+        if (oldAlert) oldAlert.remove();
+        
+        // 添加错误提示
+        document.querySelector('.page-header').after(errorDiv);
+      });
+    });
+  }
+  
+  // 页面离开前检查：仅在存在未保存更改且当前不在保存中时提示
+  window.addEventListener('beforeunload', (e) => {
+    if (hasUnsavedChanges && !isSaving) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+}); // 关闭DOMContentLoaded事件处理函数
+
+// 全局函数 - 自定义确认对话框
+function confirmWithModal(message) {
+  // 创建一个更加友好的确认对话框
+  const result = confirm(message);
+  return result;
+}
+</script>
+
+<!-- 未保存提示 -->
+<div id="unsavedNotice" class="unsaved-notice">
+  <i class="bi bi-exclamation-triangle"></i>
+  您有未保存的更改，离开页面前请保存
+</div>
+
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+  <h1>测试页面</h1>
+  <p>这是一个简单的测试页面，用于检查基础模板结构是否正常工作。</p>
+  <p>如果您能看到这个页面，说明路由和模板基本功能正常。</p>
+  <a href="{{ url_for('machine.mla150_page') }}" class="btn btn-primary">返回 MLA150 页面</a>
+</div>
+{% endblock %}

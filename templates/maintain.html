@@ -1,0 +1,581 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h3 class="fw-bold mb-4">数据维护</h3>
+
+<!-- ========= 上方：基础数据维护（型号 / 机台 / 化学品） ========= -->
+<div class="row g-4 align-items-stretch">
+  <!-- 型号管理 -->
+  <div class="col-md-6 d-flex">
+    <div class="card shadow-sm border-0 rounded-4 flex-fill h-100">
+      <div class="card-header bg-light d-flex justify-content-between align-items-center rounded-top-4">
+        <h5 class="mb-0 fw-semibold">型号管理</h5>
+        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addTypeModal">添加型号</button>
+      </div>
+      <div class="card-body d-flex flex-column">
+        <div class="table-responsive flex-grow-1">
+          <table class="table align-middle table-sm mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>型号名称</th>
+                <th>描述</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for t in types.items %}
+              <tr>
+                <td class="fw-bold">{{ t.name }}</td>
+                <td>{{ t.desc or "-" }}</td>
+                <td>
+                  <form method="post" action="{{ url_for('main.delete_type', tid=t.id) }}"
+                        onsubmit="return confirm('确认删除该型号吗？')">
+                    <button class="btn btn-sm btn-danger">删除</button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <nav class="mt-auto">
+          <ul class="pagination pagination-sm justify-content-center mt-3 mb-0">
+            {% if types.has_prev %}
+              <li class="page-item"><a class="page-link" href="?page_type={{ types.prev_num }}">上一页</a></li>
+            {% endif %}
+            <li class="page-item disabled">
+              <span class="page-link">第 {{ types.page }}/{{ types.pages }} 页</span>
+            </li>
+            {% if types.has_next %}
+              <li class="page-item"><a class="page-link" href="?page_type={{ types.next_num }}">下一页</a></li>
+            {% endif %}
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  <!-- 机台管理 -->
+  <div class="col-md-6 d-flex">
+    <div class="card shadow-sm border-0 rounded-4 flex-fill h-100">
+      <div class="card-header bg-light d-flex justify-content-between align-items-center rounded-top-4">
+        <h5 class="mb-0 fw-semibold">机台管理</h5>
+        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addMachineModal">添加机台</button>
+      </div>
+      <div class="card-body d-flex flex-column">
+        <div class="table-responsive flex-grow-1">
+          <table class="table align-middle table-sm mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>机台名称</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for m in machines.items %}
+              <tr>
+                <td>{{ m.name }}</td>
+                <td>
+                  <form method="post" action="{{ url_for('main.delete_machine', mid=m.id) }}"
+                        onsubmit="return confirm('确认删除该机台吗？')">
+                    <button class="btn btn-sm btn-danger">删除</button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <nav class="mt-auto">
+          <ul class="pagination pagination-sm justify-content-center mt-3 mb-0">
+            {% if machines.has_prev %}
+              <li class="page-item"><a class="page-link" href="?page_machine={{ machines.prev_num }}">上一页</a></li>
+            {% endif %}
+            <li class="page-item disabled">
+              <span class="page-link">第 {{ machines.page }}/{{ machines.pages }} 页</span>
+            </li>
+            {% if machines.has_next %}
+              <li class="page-item"><a class="page-link" href="?page_machine={{ machines.next_num }}">下一页</a></li>
+            {% endif %}
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 化学品管理 -->
+<div class="row g-4 align-items-stretch mt-1">
+  <div class="col-md-6 d-flex">
+    <div class="card shadow-sm border-0 rounded-4 flex-fill h-100">
+      <div class="card-header bg-light d-flex justify-content-between align-items-center rounded-top-4">
+        <h5 class="mb-0 fw-semibold">化学品管理</h5>
+        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addChemicalModal">添加化学品</button>
+      </div>
+      <div class="card-body d-flex flex-column">
+        <div class="table-responsive flex-grow-1">
+          <table class="table align-middle table-sm mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>名称</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in chemicals.items %}
+              <tr>
+                <td class="fw-bold">{{ c.name }}</td>
+                <td>
+                  <form method="post" action="{{ url_for('main.delete_chemical', cid=c.id) }}"
+                        onsubmit="return confirm('确认删除该化学品吗？')">
+                    <button class="btn btn-sm btn-danger">删除</button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <nav class="mt-auto">
+          <ul class="pagination pagination-sm justify-content-center mt-3 mb-0">
+            {% if chemicals.has_prev %}
+              <li class="page-item"><a class="page-link" href="?page_chemical={{ chemicals.prev_num }}">上一页</a></li>
+            {% endif %}
+            <li class="page-item disabled">
+              <span class="page-link">第 {{ chemicals.page }}/{{ chemicals.pages }} 页</span>
+            </li>
+            {% if chemicals.has_next %}
+              <li class="page-item"><a class="page-link" href="?page_chemical={{ chemicals.next_num }}">下一页</a></li>
+            {% endif %}
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========= 下方：记录维护（光刻胶 / 化学品） ========= -->
+<div class="card mt-4" id="records">
+  <div class="card-header fw-bold">信息维护</div>
+  <div class="card-body">
+
+    <!-- 页签 -->
+    <ul class="nav nav-tabs mb-3" role="tablist">
+      <li class="nav-item">
+        <button class="nav-link {% if active_tab != 'chem' %}active{% endif %}"
+                data-bs-toggle="tab" data-bs-target="#tab-resist" type="button">
+          光刻胶记录
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link {% if active_tab == 'chem' %}active{% endif %}"
+                data-bs-toggle="tab" data-bs-target="#tab-chem" type="button">
+          化学品出库记录
+        </button>
+      </li>
+    </ul>
+
+    <div class="tab-content">
+      <!-- 光刻胶记录 -->
+      <div class="tab-pane fade {% if active_tab != 'chem' %}show active{% endif %}" id="tab-resist">
+        <div class="table-responsive">
+          <form method="post" action="{{ url_for('main.record_resist_delete_bulk') }}">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <div class="small text-muted">批量操作：</div>
+              <button class="btn btn-sm btn-danger" onclick="return confirm('确定删除选中的记录吗？')">删除选中</button>
+            </div>
+            <table class="table table-hover align-middle">
+              <thead>
+                <tr>
+                  <th style="width:32px"><input type="checkbox" id="chk-all-resist"></th>
+                  <th>批次号</th>
+                  <th>型号</th>
+                  <th>入库日</th>
+                  <th>出库日</th>
+                  <th>出库人</th>
+                  <th>机台</th>
+                  <th class="text-end">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for b in resist_records.items %}
+                <tr>
+                  <td><input type="checkbox" name="ids" value="{{ b.id }}" class="chk-resist"></td>
+                  <td>{{ b.batch_no }}</td>
+                  <td>{{ b.model.name }}</td>
+                  <td>{{ b.in_date.strftime('%Y-%m-%d') }}</td>
+                  <td>{{ b.out_date.strftime('%Y-%m-%d') if b.out_date else '-' }}</td>
+                  <td>{{ b.out_person or '-' }}</td>
+                  <td>{{ b.machine or '-' }}</td>
+                  <td class="text-end">
+                    <button class="btn btn-sm btn-outline-primary" type="button"
+                            data-bs-toggle="modal" data-bs-target="#editResistModal"
+                            data-id="{{ b.id }}"
+                            data-batch="{{ b.batch_no }}"
+                            data-model="{{ b.model.name }}"
+                            data-out="{{ b.out_date.strftime('%Y-%m-%d') if b.out_date else '' }}"
+                            data-person="{{ b.out_person or '' }}"
+                            data-machine="{{ b.machine or '' }}">
+                      编辑
+                    </button>
+                      <form class="d-inline" method="post" action="{{ url_for('main.record_resist_delete', bid=b.id) }}"
+                          onsubmit="return confirm('确认删除该光刻胶记录？');">
+                      <button class="btn btn-sm btn-outline-danger">删除</button>
+                    </form>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </form>
+        </div>
+        <!-- 分页 -->
+        <nav>
+          <ul class="pagination">
+            {% for p in range(1, resist_records.pages + 1) %}
+              <li class="page-item {% if p == resist_records.page %}active{% endif %}">
+                <a class="page-link"
+                   href="{{ url_for('main.maintain', r_page=p, c_page=chem_records.page, tab='resist') }}#records">
+                  {{ p }}
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        </nav>
+      </div>
+
+      <!-- 化学品记录（基于 ChemicalBatch） -->
+      <div class="tab-pane fade {% if active_tab == 'chem' %}show active{% endif %}" id="tab-chem">
+        <div class="table-responsive">
+          <form method="post" action="{{ url_for('main.record_chem_delete_bulk') }}">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <div class="small text-muted">批量操作：</div>
+              <button class="btn btn-sm btn-danger" onclick="return confirm('确定删除选中的记录吗？')">删除选中</button>
+            </div>
+            <table class="table table-hover align-middle">
+              <thead>
+                <tr>
+                  <th style="width:32px"><input type="checkbox" id="chk-all-chem"></th>
+                  <th>化学品</th>
+                  <th>出库日</th>
+                  <th>瓶数</th>
+                  <th>出库人</th>
+                  <th>机台</th>
+                  <th>耗用时间</th>
+                  <th>备注</th>
+                  <th class="text-end">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for r in chem_records.items %}
+                <tr>
+                  <td><input type="checkbox" name="ids" value="{{ r.id }}" class="chk-chem"></td>
+                  <td>{{ r.type.name }}</td>
+                  <td>{{ r.out_date.strftime('%Y-%m-%d') if r.out_date else '-' }}</td>
+                  <td>{{ '%.1f'|format(r.qty) }}</td>
+                  <td>{{ r.view_out_person or '-' }}</td>
+                  <td>{{ r.view_machine or '-' }}</td>
+                  <td>{{ r.view_used_time or '-' }}</td>
+                  <td>{{ r.view_remark_extra or '-' }}</td>
+                  <td class="text-end">
+                    <button class="btn btn-sm btn-outline-primary" type="button"
+                            data-bs-toggle="modal" data-bs-target="#editChemModal"
+                            data-id="{{ r.id }}"
+                            data-chem="{{ r.type_id }}"
+                            data-date="{{ r.out_date.strftime('%Y-%m-%d') if r.out_date else '' }}"
+                            data-amount="{{ '%.1f'|format(r.qty) }}"
+                            data-person="{{ r.view_out_person or '' }}"
+                            data-machine="{{ r.view_machine or '' }}"
+                            data-used-time="{{ r.view_used_time or '' }}"
+                            data-remark="{{ r.view_remark_extra or '' }}">
+                      编辑
+                    </button>
+                      <form class="d-inline" method="post" action="{{ url_for('main.record_chem_delete', rid=r.id) }}"
+                          onsubmit="return confirm('确认删除该化学品出库记录？');">
+                      <button class="btn btn-sm btn-outline-danger">删除</button>
+                    </form>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </form>
+        </div>
+        <!-- 分页 -->
+        <nav>
+          <ul class="pagination">
+            {% for p in range(1, chem_records.pages + 1) %}
+              <li class="page-item {% if p == chem_records.page %}active{% endif %}">
+                <a class="page-link"
+                   href="{{ url_for('main.maintain', r_page=resist_records.page, c_page=p, tab='chem') }}#records">
+                  {{ p }}
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========= 危险操作区域 ========= -->
+<div class="mt-5">
+  <h5 class="fw-bold text-danger">危险操作区域</h5>
+  <p class="small text-muted">此操作将清除光刻胶 / 化学品的出入库记录，操作不可逆，请谨慎使用。</p>
+  <form method="post" action="{{ url_for('main.reset_data') }}"
+        onsubmit="return confirm('确定重置所选范围的数据吗？')">
+    <div class="d-flex align-items-center gap-2">
+      <label class="form-label m-0">范围</label>
+      <select class="form-select w-auto" name="scope">
+        <option value="resist">仅光刻胶</option>
+        <option value="chem">仅化学品出库</option>
+        <option value="all">两者全部</option>
+      </select>
+      <button class="btn btn-danger">数据重置</button>
+    </div>
+  </form>
+</div>
+
+<!-- ========= 添加/编辑用 Modal ========= -->
+<!-- 添加型号 Modal -->
+<div class="modal fade" id="addTypeModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">添加型号</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="post" action="{{ url_for('main.add_type') }}">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">型号名称</label>
+            <input name="name" class="form-control" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- 添加机台 Modal -->
+<div class="modal fade" id="addMachineModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">添加机台</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="post" action="{{ url_for('main.add_machine') }}">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">机台名称</label>
+            <input name="name" class="form-control" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- 添加化学品 Modal -->
+<div class="modal fade" id="addChemicalModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">添加化学品</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="post" action="{{ url_for('main.add_chemical') }}">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">化学品名称</label>
+            <input name="name" class="form-control" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- 编辑光刻胶记录 Modal -->
+<div class="modal fade" id="editResistModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form class="modal-content" method="post" id="resistEditForm">
+      <div class="modal-header">
+        <h5 class="modal-title">编辑光刻胶记录</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" name="id" id="resistId">
+        <div class="mb-2">
+          <label class="form-label">批次号 / 型号</label>
+          <input class="form-control" id="resistTitle" disabled>
+        </div>
+        <div class="mb-2">
+          <label class="form-label">出库日期</label>
+          <input type="date" class="form-control" name="out_date" id="resistOut">
+        </div>
+        <div class="mb-2">
+          <label class="form-label">出库人</label>
+          <input type="text" class="form-control" name="out_person" id="resistPerson">
+        </div>
+        <div class="mb-2">
+          <label class="form-label">机台</label>
+          <select class="form-select" name="machine_id" id="resistMachineSel">
+            <option value="">（空）</option>
+            {% for m in all_machines %}
+              <option value="{{ m.id }}">{{ m.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="undo_out" id="resistUndo">
+          <label class="form-check-label" for="resistUndo">撤销出库（清空出库信息）</label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" type="submit">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 编辑化学品记录 Modal（注意这里已经改成 备注） -->
+<div class="modal fade" id="editChemModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form class="modal-content" method="post" id="chemEditForm">
+      <div class="modal-header">
+        <h5 class="modal-title">编辑化学品出库</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" name="id" id="chemId">
+        <div class="mb-2">
+          <label class="form-label">化学品</label>
+          <select class="form-select" name="chemical_id" id="chemSel">
+            {% for c in all_chems %}
+              <option value="{{ c.id }}">{{ c.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label">出库日期</label>
+          <input type="date" class="form-control" name="out_date" id="chemDate">
+        </div>
+        <div class="mb-2">
+          <label class="form-label">瓶数</label>
+          <input type="number" step="0.1" class="form-control" name="amount" id="chemAmt">
+        </div>
+        <div class="mb-2">
+          <label class="form-label">出库人</label>
+          <input type="text" class="form-control" name="out_person" id="chemOutPerson">
+        </div>
+        <div class="mb-2">
+          <label class="form-label">机台</label>
+          <input type="text" class="form-control" name="machine" id="chemMachine">
+        </div>
+        <div class="mb-2">
+          <label class="form-label">耗用时间</label>
+          <input type="number" step="0.1" class="form-control" name="used_time" id="chemUsedTime">
+        </div>
+        <div class="mb-2">
+          <label class="form-label">备注（其他）</label>
+          <input type="text" class="form-control" name="remark" id="chemRemark">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" type="submit">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+  // 光刻胶: 打开模态时写入数据
+  const editResistModal = document.getElementById('editResistModal');
+  editResistModal?.addEventListener('show.bs.modal', ev => {
+    const btn = ev.relatedTarget;
+    const id = btn.getAttribute('data-id');
+    const title = btn.getAttribute('data-batch') + ' / ' + btn.getAttribute('data-model');
+    document.getElementById('resistId').value = id;
+    document.getElementById('resistTitle').value = title;
+    document.getElementById('resistOut').value = btn.getAttribute('data-out') || '';
+    document.getElementById('resistPerson').value = btn.getAttribute('data-person') || '';
+    const _rm = document.getElementById('resistMachineSel');
+    (function(sel, text){
+      const t = (text || '').trim();
+      let found = '';
+      for (const o of sel.options) {
+        if (o.text.trim() === t) { found = o.value; break; }
+      }
+      sel.value = found;
+    })(_rm, btn.getAttribute('data-machine') || '');
+    document.getElementById('resistUndo').checked = false;
+    // 设置提交地址
+    document.getElementById('resistEditForm').action =
+      "{{ url_for('main.record_resist_update', bid=0) }}".replace('/0', '/' + id);
+  });
+
+  // 化学品: 打开模态时写入数据
+  const editChemModal = document.getElementById('editChemModal');
+  editChemModal?.addEventListener('show.bs.modal', ev => {
+    const btn = ev.relatedTarget;
+    const id = btn.getAttribute('data-id');
+    document.getElementById('chemId').value = id;
+    document.getElementById('chemSel').value = btn.getAttribute('data-chem');
+    document.getElementById('chemDate').value = btn.getAttribute('data-date') || '';
+    document.getElementById('chemAmt').value = btn.getAttribute('data-amount') || '';
+    document.getElementById('chemOutPerson').value = btn.getAttribute('data-person') || '';
+    document.getElementById('chemMachine').value = btn.getAttribute('data-machine') || '';
+    document.getElementById('chemUsedTime').value = btn.getAttribute('data-used-time') || '';
+    document.getElementById('chemRemark').value = btn.getAttribute('data-remark') || '';
+    document.getElementById('chemEditForm').action =
+      "{{ url_for('main.record_chem_update', rid=0) }}".replace('/0', '/' + id);
+  });
+
+  // 批量选择：全选/反选（光刻胶 + 化学品）
+  function setupCheckAll(masterId, itemClass) {
+    const master = document.getElementById(masterId);
+    const items = Array.from(document.querySelectorAll('.' + itemClass));
+    if (!master || !items.length) return;
+
+    function refreshMaster() {
+      const total = items.length;
+      const checked = items.filter(i => i.checked).length;
+      master.checked = checked === total;
+      master.indeterminate = checked > 0 && checked < total;
+    }
+
+    master.addEventListener('change', () => {
+      items.forEach(i => { i.checked = master.checked; });
+      master.indeterminate = false;
+    });
+
+    items.forEach(i => i.addEventListener('change', refreshMaster));
+    refreshMaster();
+  }
+
+  setupCheckAll('chk-all-resist', 'chk-resist');
+  setupCheckAll('chk-all-chem', 'chk-chem');
+</script>
+{% endblock %}

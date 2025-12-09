@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="container-fluid py-3">
+  <!-- 顶部标题 -->
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h5 class="mb-1">DWL66-1 Baseline – 列配置</h5>
+      <div class="text-muted small">
+        在这里可以新增、修改 DWL66-1 表格的列（列标识、名称、类型等）。
+      </div>
+    </div>
+    <div>
+      <a href="{{ url_for('machine.dwl66_1_page') }}" class="btn btn-outline-secondary">
+        返回 DWL66-1 表格
+      </a>
+    </div>
+  </div>
+
+  <!-- 新增列 -->
+  <div class="card mb-3">
+    <div class="card-header">新增列</div>
+    <div class="card-body">
+      <form class="row g-3" method="post" action="{{ url_for('machine.dwl66_1_column_add') }}">
+        <input type="hidden" name="sheet_id" value="{{ sheet.id }}">
+        <div class="col-md-3">
+          <label class="form-label">列标识 (key)</label>
+          <input type="text" class="form-control" name="key" placeholder="例如 intensity6">
+          <div class="form-text">仅供系统使用，建议英文小写 + 数字，下划线。</div>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">列名称 (显示)</label>
+          <input type="text" class="form-control" name="title" placeholder="例如 intensity_6">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">数据类型</label>
+          <select class="form-select" name="data_type">
+            <option value="number">数字</option>
+            <option value="percent">百分数</option>
+            <option value="string">文本</option>
+            <option value="date">日期</option>
+          </select>
+        </div>
+        <div class="col-md-3 d-flex align-items-end">
+          <button type="submit" class="btn btn-primary w-100">添加</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 现有列列表 -->
+  <div class="card">
+    <div class="card-header">现有列</div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle">
+          <thead class="table-light">
+            <tr>
+              <th style="width:60px;">顺序</th>
+              <th style="width:160px;">列标识</th>
+              <th>列名称</th>
+              <th style="width:130px;">数据类型</th>
+              <th>公式</th>
+              <th style="width:80px;" class="text-center">必填</th>
+              <th style="width:80px;" class="text-center">只读</th>
+              <th style="width:180px;">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for col in columns %}
+            <tr>
+              <form method="post" action="{{ url_for('machine.dwl66_1_column_update', column_id=col.id) }}">
+                <td>{{ loop.index }}</td>
+                <td><code>{{ col.key }}</code></td>
+                <td>
+                  <input type="text"
+                         class="form-control form-control-sm"
+                         name="title"
+                         value="{{ col.title }}">
+                </td>
+                <td>
+                  <select class="form-select form-select-sm" name="data_type">
+                    <option value="number" {% if col.data_type == "number" %}selected{% endif %}>数字</option>
+                    <option value="percent" {% if col.data_type == 'percent' %}selected{% endif %}>百分数</option>
+                    <option value="string" {% if col.data_type == "string" %}selected{% endif %}>文本</option>
+                    <option value="date"   {% if col.data_type == "date" %}selected{% endif %}>日期</option>
+                  </select>
+                </td>
+                <td>
+                  <input type="text"
+                         class="form-control form-control-sm"
+                         name="formula"
+                         value="{{ col.formula or '' }}"
+                         placeholder="例如 AVG(intensity1,intensity2)">
+                </td>
+                <td class="text-center">
+                  <input class="form-check-input" type="checkbox" name="is_required" value="1"
+                         {% if col.is_required %}checked{% endif %}>
+                </td>
+                <td class="text-center">
+                  <input class="form-check-input" type="checkbox" name="is_readonly" value="1"
+                         {% if col.is_readonly %}checked{% endif %}>
+                </td>
+                <td>
+                  <button type="submit" class="btn btn-sm btn-primary me-1">保存</button>
+                  <a href="#"
+                    class="btn btn-sm btn-outline-danger"
+                    onclick="if (confirm('确定要删除该列吗？该操作将删除该列下所有数据，且不可恢复。')) { this.closest('tr').querySelector(&quot;form[data-role='delete']&quot;).submit(); } return false;">
+                    删除
+                  </a>
+                </td>
+                </form>
+                <form method="post"
+                      action="{{ url_for('machine.dwl66_1_column_delete', column_id=col.id) }}"
+                      data-role="delete">
+                </form>
+
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="8" class="text-center text-muted py-3">
+                暂无列定义。
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

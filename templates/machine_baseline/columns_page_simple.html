@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="container">
+  <div class="page-header">
+    <div class="container">
+      <div class="header-content">
+        <div>
+          <h1 class="page-title">
+            <i class="bi bi-table"></i>
+            列配置 - {{ machine_display or machine_key }}
+          </h1>
+          <p class="page-subtitle">
+            在此编辑列配置。保存后会返回当前机台页面。
+          </p>
+        </div>
+        <div class="header-info">
+          <div class="info-item">
+            <span class="info-label">当前列数</span>
+            <span class="info-value">{{ columns|length if columns else 0 }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <form id="colsPageForm">
+    <div class="add-button-container">
+      <button type="button" class="btn btn-outline-primary" id="addColPageBtn">
+        <i class="bi bi-plus-circle"></i>
+        添加新列
+      </button>
+    </div>
+
+    <div id="colsPageList">
+      {% if columns %}
+        {% for col in columns %}
+        <div class="column-card" data-col-id="{{ col.id }}">
+          <div class="column-card-header">
+            <div class="column-card-identity">
+              <span class="field-badge">列 #{{ loop.index }}</span>
+              <span class="field-id">{{ col.key }}</span>
+              <span class="field-title">{{ col.title }}</span>
+            </div>
+            <button class="column-card-delete" title="删除此列" onclick="event.stopPropagation(); alert('删除功能暂未实现')">
+              <i class="bi bi-trash"></i>
+            </button>
+          </div>
+          <div class="column-card-body">
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label">列 ID</label>
+                <input class="form-control" type="text" value="{{ col.key }}" readonly>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label">列名</label>
+                <input class="form-control" type="text" name="title" value="{{ col.title }}">
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-md-4 mb-3">
+                <label class="form-label">数据类型</label>
+                <select class="form-select" name="data_type">
+                  <option value="text" {% if col.data_type == 'text' %}selected{% endif %}>文本</option>
+                  <option value="integer" {% if col.data_type == 'integer' %}selected{% endif %}>整数</option>
+                  <option value="decimal" {% if col.data_type == 'decimal' or col.data_type == 'number' %}selected{% endif %}>小数</option>
+                  <option value="percent" {% if col.data_type == 'percent' %}selected{% endif %}>百分数</option>
+                </select>
+              </div>
+              <div class="col-md-4 mb-3">
+                <label class="form-label">只读</label>
+                <div class="form-check form-switch mt-2">
+                  <input class="form-check-input" type="checkbox" {% if col.is_readonly %}checked{% endif %}>
+                  <label class="form-check-label">
+                    {{ '是' if col.is_readonly else '否' }}
+                  </label>
+                </div>
+              </div>
+              <div class="col-md-4 mb-3">
+                <label class="form-label">公式（可选）</label>
+                <input class="form-control" type="text" placeholder="如: STD(col_A,col_B)" value="{{ col.formula or '' }}">
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state">
+          <i class="bi bi-inbox"></i>
+          <h5>暂无列配置</h5>
+          <p>点击上方"添加新列"按钮开始配置</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="actions-container">
+      <a class="btn btn-outline-secondary" href="{{ url_for(page_endpoint) }}">
+        <i class="bi bi-arrow-left"></i>
+        取消
+      </a>
+      <button type="button" class="btn btn-primary" id="saveColsPageBtn">
+        <i class="bi bi-check-circle"></i>
+        保存配置
+      </button>
+    </div>
+  </form>
+</div>
+
+<style>
+  .page-header {
+    background: #f8f9fa;
+    color: #333;
+    padding: 1.25rem 0;
+    border-radius: 12px;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+
+  .header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+
+  .info-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .info-value {
+    font-weight: 600;
+    background: rgba(91, 124, 250, 0.1);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+
+  .column-card {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    margin-bottom: 1rem;
+    overflow: hidden;
+  }
+
+  .column-card-header {
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #e9ecef;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .column-card-identity {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .field-badge {
+    background: #5B7CFA;
+    color: white;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+
+  .field-id {
+    font-size: 12px;
+    color: #666;
+    background: #f1f3f5;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  .field-title {
+    font-weight: 600;
+  }
+
+  .column-card-body {
+    padding: 16px;
+  }
+
+  .column-card-delete {
+    background: none;
+    border: none;
+    color: #8B92A5;
+    cursor: pointer;
+  }
+
+  .column-card-delete:hover {
+    color: #E53E3E;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: #666;
+  }
+
+  .add-button-container {
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .actions-container {
+    display: flex;
+    gap: 1rem;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #e9ecef;
+  }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  console.log('页面已加载');
+  
+  // 简单的保存按钮事件
+  document.getElementById('saveColsPageBtn')?.addEventListener('click', function() {
+    alert('保存功能暂未实现');
+  });
+});
+</script>
+
+{% endblock %}

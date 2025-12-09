@@ -1,0 +1,302 @@
+{% macro top_buttons(machine_lower, export_endpoint=None, import_endpoint=None, page_endpoint=None, columns_endpoint=None, charts_endpoint=None) %}
+{% if columns_endpoint is none %}
+  {% set columns_endpoint = 'machine.' + machine_lower + '_columns_page' %}
+{% endif %}
+{% if charts_endpoint is none %}
+  {% set charts_endpoint = 'machine.' + machine_lower + '_charts_page' %}
+{% endif %}
+<div class="d-flex gap-2 align-items-center">
+  <!-- 列配置：跳转到单独页面 -->
+  {% if columns_endpoint and (columns_endpoint in current_app.view_functions) %}
+  <a class="btn btn-outline-secondary btn-sm" href="{{ url_for(columns_endpoint) }}">列配置</a>
+  {% endif %}
+
+  <!-- 图配置：跳转到单独页面 -->
+  {% if charts_endpoint and (charts_endpoint in current_app.view_functions) %}
+  <a class="btn btn-outline-secondary btn-sm" href="{{ url_for(charts_endpoint) }}">图配置</a>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{# ---------- 列配置模态（前端 UI 占位） ---------- #}
+{% macro columns_modal(machine_lower, actions_prefix, sheet_id, existing_columns=[]) %}
+<div class="modal fade" id="colsModal_{{ machine_lower }}" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <form id="colsForm_{{ machine_lower }}">
+        <div class="modal-header">
+          <h5 class="modal-title">列配置</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-muted">可以在此添加/删除列。列名可为中文，ID 为英文标识（唯一）。支持是否只读与简单公式（例如：STD(colA,colB,colC)）。</p>
+
+          <div class="mb-3">
+            <button type="button" class="btn btn-sm btn-outline-primary" id="addColBtn_{{ machine_lower }}">+ 添加列</button>
+          </div>
+
+          <div id="colsList_{{ machine_lower }}">
+            {% for col in existing_columns %}
+            <div class="card p-2 mb-2" data-col-id="{{ col.id }}">
+              <div class="d-flex gap-2 align-items-center">
+                <input class="form-control form-control-sm col-id" placeholder="列 ID（英文，例如: STD）" value="{{ col.key }}">
+                <input class="form-control form-control-sm col-name" placeholder="列名（可中文）" value="{{ col.title }}">
+                <label class="form-check-label ms-2"><input type="checkbox" class="form-check-input col-readonly" {% if col.is_readonly %}checked{% endif %}> 只读</label>
+                <button class="btn btn-sm btn-outline-danger ms-auto col-remove">删除</button>
+              </div>
+              <div class="mt-2">
+                <input class="form-control form-control-sm col-formula" placeholder="公式，例如: STD(col_A,col_B)" value="{{ col.formula or '' }}">
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+          <button type="button" class="btn btn-primary" id="saveColsBtn_{{ machine_lower }}">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const mk = '{{ machine_lower }}';
+  const addBtn = document.getElementById('addColBtn_' + mk);
+  const listEl = document.getElementById('colsList_' + mk);
+
+  function makeRow(idx, col) {
+    const id = col && col.id ? col.id : '';
+    const name = col && col.name ? col.name : '';
+    const readonly = col && col.readonly ? 'checked' : '';
+    const formula = col && col.formula ? col.formula : '';
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'card p-2 mb-2';
+    wrapper.innerHTML = `
+      <div class="d-flex gap-2 align-items-center">
+        <input class="form-control form-control-sm col-id" placeholder="列 ID（英文，例如: STD）" value="${id}">
+        <input class="form-control form-control-sm col-name" placeholder="列名（可中文）" value="${name}">
+        <label class="form-check-label ms-2"><input type="checkbox" class="form-check-input col-readonly" ${readonly}> 只读</label>
+        <button class="btn btn-sm btn-outline-danger ms-auto col-remove">删除</button>
+      </div>
+      <div class="mt-2">
+        <input class="form-control form-control-sm col-formula" placeholder="公式，例如: STD(col_A,col_B)" value="${formula}">
+      </div>
+    `;
+
+    wrapper.querySelector('.col-remove').addEventListener('click', () => wrapper.remove());
+    return wrapper;
+  }
+
+  if (addBtn && listEl) {
+    addBtn.addEventListener('click', () => {
+      const row = makeRow(Date.now());
+      listEl.appendChild(row);
+    });
+  }
+
+  const saveBtn = document.getElementById('saveColsBtn_' + mk);
+  if (saveBtn) {
+    saveBtn.addEventListener('click', () => {
+      const items = [];
+      if (!listEl) return;
+      listEl.querySelectorAll('.card').forEach((card) => {
+        const cidAttr = card.getAttribute('data-col-id');
+        const cid = cidAttr ? parseInt(cidAttr, 10) : null;
+        const key = card.querySelector('.col-id').value.trim();
+        const title = card.querySelector('.col-name').value.trim();
+        const readonly = !!card.querySelector('.col-readonly').checked;
+        const formula = card.querySelector('.col-formula').value.trim();
+        if (!key || !title) return; // skip invalid
+        items.push({ id: cid, key: key, title: title, is_readonly: readonly, formula: formula });
+      });
+
+      // POST JSON to API
+      fetch(`/machine/api/${mk}/columns/save`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sheet_id: {{ sheet_id }}, columns: items })
+      }).then(r => r.json()).then(j => {
+        if (j && j.status === 'ok') {
+          location.reload();
+        } else {
+          alert((j && j.msg) || '保存失败');
+        }
+      }).catch(err => {
+        console.error(err);
+        alert('保存失败，网络错误');
+      });
+    });
+  }
+});
+</script>
+
+{% endmacro %}
+
+{# ---------- 图配置模态（前端 UI 占位） ---------- #}
+{% macro charts_modal(machine_lower, actions_prefix, sheet_id, existing_configs=[]) %}
+<div class="modal fade" id="chartsModal_{{ machine_lower }}" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-content">
+      <form id="chartsForm_{{ machine_lower }}">
+        <div class="modal-header">
+          <h5 class="modal-title">图表配置</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-muted">为每个图配置标题、Y 轴数据来源（列 ID），Y 轴范围、类型、步进、预警线，以及图类型和系列映射（支持折线/柱形/组合及次坐标轴）。</p>
+
+          <div class="mb-3">
+            <button type="button" class="btn btn-sm btn-outline-primary" id="addChartBtn_{{ machine_lower }}">+ 添加图表</button>
+          </div>
+
+          <div id="chartsList_{{ machine_lower }}">
+            {% for cfg in existing_configs %}
+            <div class="card p-2 mb-2" data-cfg-id="{{ cfg.id }}">
+              <div class="d-flex gap-2 align-items-center">
+                <input class="form-control form-control-sm chart-title" placeholder="图表标题" value="{{ cfg.name }}">
+                <input class="form-control form-control-sm chart-ycol" placeholder="Y 数据列 ID（例如 STD）" value="{{ cfg.y_key }}">
+                <select class="form-select form-select-sm chart-type" style="width:130px;">
+                  <option value="line" {% if cfg.get('chartType','line')=='line' %}selected{% endif %}>折线图</option>
+                  <option value="bar" {% if cfg.get('chartType')=='bar' %}selected{% endif %}>柱形图</option>
+                </select>
+                <button class="btn btn-sm btn-outline-danger ms-auto chart-remove">删除</button>
+              </div>
+              <div class="mt-2 d-flex gap-2">
+                <input class="form-control form-control-sm chart-ymin" placeholder="Y 最小" value="{{ cfg.y_min or '' }}">
+                <input class="form-control form-control-sm chart-ymax" placeholder="Y 最大" value="{{ cfg.y_max or '' }}">
+                <input class="form-control form-control-sm chart-ystep" placeholder="Y 步进" value="{{ cfg.y_step or '' }}">
+                <input class="form-control form-control-sm chart-upper" placeholder="上预警线" value="{{ cfg.upper or '' }}">
+                <input class="form-control form-control-sm chart-lower" placeholder="下预警线" value="{{ cfg.lower or '' }}">
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+          <button type="button" class="btn btn-primary" id="saveChartsBtn_{{ machine_lower }}">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const mk = '{{ machine_lower }}';
+  const addBtn = document.getElementById('addChartBtn_' + mk);
+  const listEl = document.getElementById('chartsList_' + mk);
+
+  function makeChartRow(cfg) {
+    const title = cfg && cfg.title ? cfg.title : '';
+    const ycol = cfg && cfg.ycol ? cfg.ycol : '';
+    const ymin = cfg && cfg.ymin != null ? cfg.ymin : '';
+    const ymax = cfg && cfg.ymax != null ? cfg.ymax : '';
+    const ystep = cfg && cfg.ystep != null ? cfg.ystep : '';
+    const chartType = cfg && cfg.chartType ? cfg.chartType : 'line';
+    const upper = cfg && cfg.upper != null ? cfg.upper : '';
+    const lower = cfg && cfg.lower != null ? cfg.lower : '';
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'card p-2 mb-2';
+        wrapper.innerHTML = `
+      <div class="d-flex gap-2 align-items-center">
+        <input class="form-control form-control-sm chart-title" placeholder="图表标题" value="${title}">
+        <input class="form-control form-control-sm chart-ycol" placeholder="Y 数据列 ID（例如 STD）" value="${ycol}">
+        <select class="form-select form-select-sm chart-type" style="width:130px;">
+          <option value="line" ${chartType==='line'?'selected':''}>折线图</option>
+          <option value="bar" ${chartType==='bar'?'selected':''}>柱形图</option>
+        </select>
+        <button class="btn btn-sm btn-outline-danger ms-auto chart-remove">删除</button>
+      </div>
+      <div class="mt-2 d-flex gap-2">
+        <input class="form-control form-control-sm chart-ymin" placeholder="Y 最小" value="${ymin}">
+        <input class="form-control form-control-sm chart-ymax" placeholder="Y 最大" value="${ymax}">
+        <input class="form-control form-control-sm chart-ystep" placeholder="Y 步进" value="${ystep}">
+        <input class="form-control form-control-sm chart-upper" placeholder="上预警线" value="${upper}">
+        <input class="form-control form-control-sm chart-lower" placeholder="下预警线" value="${lower}">
+      </div>
+    `;
+
+    wrapper.querySelector('.chart-remove').addEventListener('click', () => wrapper.remove());
+    return wrapper;
+  }
+
+  if (addBtn && listEl) {
+    addBtn.addEventListener('click', () => {
+      const row = makeChartRow({});
+      listEl.appendChild(row);
+    });
+  }
+
+  const saveBtn = document.getElementById('saveChartsBtn_' + mk);
+  if (saveBtn) {
+    saveBtn.addEventListener('click', () => {
+      const configs = [];
+      if (!listEl) return;
+      listEl.querySelectorAll('.card').forEach((card) => {
+        const cidAttr = card.getAttribute('data-cfg-id');
+        const cid = cidAttr ? parseInt(cidAttr, 10) : null;
+        const title = card.querySelector('.chart-title').value.trim();
+        const ycol = card.querySelector('.chart-ycol').value.trim();
+        const chartType = card.querySelector('.chart-type').value;
+        // 'group' deprecated and not collected
+        const ymin = card.querySelector('.chart-ymin').value.trim();
+        const ymax = card.querySelector('.chart-ymax').value.trim();
+        const ystep = card.querySelector('.chart-ystep').value.trim();
+        const upper = card.querySelector('.chart-upper').value.trim();
+        const lower = card.querySelector('.chart-lower').value.trim();
+        if (!title || !ycol) return;
+        configs.push({ id: cid, name: title, y_key: ycol, chartType, y_min: ymin, y_max: ymax, y_step: ystep, upper: upper, lower: lower });
+      });
+
+      fetch(`/machine/api/${mk}/charts/save`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sheet_id: {{ sheet_id }}, charts: configs })
+      }).then(r => r.json()).then(j => {
+        if (j && j.status === 'ok') {
+          location.reload();
+        } else {
+          alert((j && j.msg) || '保存失败');
+        }
+      }).catch(err => {
+        console.error(err);
+        alert('保存失败，网络错误');
+      });
+    });
+  }
+});
+</script>
+
+{% endmacro %}
+
+{% macro columns_table(actions_prefix) %}
+<table class="table table-striped">
+  <thead>
+    <tr>
+      <th>序号</th>
+      <th>名称</th>
+      <th>单位</th>
+      <th>操作</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for col in columns %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td>{{ col.name }}</td>
+      <td>{{ col.unit }}</td>
+      <td>
+        <form method="post" action="{{ url_for('machine.' + actions_prefix + '_column_delete', column_id=col.id) }}" class="d-inline">
+          <button class="btn btn-sm btn-danger">删除</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}

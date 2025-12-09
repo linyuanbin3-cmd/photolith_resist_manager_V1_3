@@ -1,0 +1,50 @@
+<div class="modal fade" id="outModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="outForm">
+        <div class="modal-header">
+          <h5 class="modal-title">出库登记</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">型号</label>
+            <select class="form-select" id="out_model" name="model_id" required>
+              <option value="">请选择型号</option>
+              {% for t in types %}
+              <option value="{{t.id}}">{{t.name}}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">选择批次</label>
+            <select class="form-select" id="out_batch" name="batch_no" required>
+              <option value="">请选择批次</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">出库日期</label>
+            <input type="date" class="form-control" name="out_date" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">出库人</label>
+            <input class="form-control" name="out_person" placeholder="可选">
+          </div>
+          <div class="mb-3">
+  <label class="form-label">机台</label>
+  <select class="form-select" name="machine">
+    <option value="">请选择机台</option>
+    {% for m in machines %}
+    <option value="{{m.name}}">{{m.name}}</option>
+    {% endfor %}
+  </select>
+</div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+          <button class="btn btn-success">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

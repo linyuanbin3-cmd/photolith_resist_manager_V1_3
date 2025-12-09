@@ -1,0 +1,1670 @@
+{% extends "base.html" %}
+{% block content %}
+
+{# ---------- 辅助格式化宏：不要动 ---------- #}
+{% macro fmt(v) -%}
+  {{ '%.1f'|format(v) if v is not none else '' }}
+{%- endmacro %}
+
+{# ---------- 额外字体 & 图标库（重度优化允许） ---------- #}
+<link rel="stylesheet" href="{{ url_for('static', filename='fonts/inter/inter.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='icons/bootstrap-icons.css') }}">
+
+
+<style>
+  :root {
+    --page-bg: #f3f4f6;
+    --card-bg: #ffffff;
+    --border-subtle: #e5e7eb;
+    --primary: #2563eb;
+    --primary-soft: rgba(37, 99, 235, 0.08);
+    --text-main: #111827;
+    --text-muted: #6b7280;
+    --radius-lg: 18px;
+    --radius-md: 12px;
+    --shadow-soft: 0 10px 30px rgba(15, 23, 42, 0.08);
+  }
+
+  /* 给表格列设置更宽的最小宽度，避免标题拥挤 */
+  .table th,
+  .table td {
+      min-width: 105px;
+      text-align: center;        /* 如果你希望内容也居中 */
+      white-space: nowrap;        /* 防止换行（可选）*/
+  }
+  /* 复选框列：加一个窄一点的宽度 */
+  .table th.checkbox-col,
+  .table td.checkbox-col {
+      min-width: 40px;
+      max-width: 40px;
+  }
+
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    background: var(--page-bg) !important;
+  }
+
+  /* 顶部大卡片 */
+  .page-header-card {
+    background: var(--card-bg);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
+    padding: 18px 24px;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .page-header-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .page-header-title i {
+    color: var(--primary);
+  }
+
+  /* 通用卡片 */
+  .page-card {
+    background: var(--card-bg);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
+    padding: 18px 20px;
+    margin-bottom: 18px;
+  }
+
+  .chart-card {
+    background: var(--card-bg);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
+    padding: 18px 18px 16px;
+  }
+
+  /* 顶部按钮 */
+  .btn {
+    border-radius: 999px !important;
+    font-size: 13px;
+    padding: 6px 18px;
+  }
+
+  .btn-primary {
+    background: var(--primary) !important;
+    border-color: var(--primary) !important;
+  }
+
+  .btn-primary-soft {
+    background: var(--primary-soft);
+    border-color: transparent;
+    color: var(--primary);
+  }
+
+  .btn-primary-soft:hover {
+    background: rgba(37, 99, 235, 0.12);
+    color: var(--primary);
+  }
+
+  .btn-icon {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* 表单控件统一风格 */
+  .form-control,
+  .form-select {
+    border-radius: 999px;
+    border-color: var(--border-subtle);
+    font-size: 13px;
+    height: 34px;
+    padding: 4px 12px;
+  }
+
+  .form-control:focus,
+  .form-select:focus {
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+    border-color: var(--primary);
+  }
+
+  /* 图表控件区域 */
+  .chart-toolbar {
+    background: #f9fafb;
+    border-radius: 999px;
+    padding: 6px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .chart-toolbar label {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 0;
+  }
+
+  .chart-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .chart-title i {
+    color: var(--primary);
+  }
+
+  /* 表格特效 */
+  .table-wrap-card {
+    padding-top: 14px;
+  }
+
+  .table {
+    font-size: 13px;
+    margin-bottom: 0;
+  }
+
+  .table thead th {
+    background: #f9fafb;
+    border-bottom: 1px solid var(--border-subtle);
+    color: #4b5563;
+    font-weight: 600;
+    padding: 8px 6px;
+  }
+
+  .table tbody td {
+    padding: 8px 6px;
+    vertical-align: middle;
+  }
+
+  .table-hover tbody tr:hover {
+    background: #eff6ff;
+  }
+
+  /* 弹窗高级样式 */
+  .modal-content {
+    border-radius: 22px;
+    border: none;
+    box-shadow: 0 20px 60px rgba(15, 23, 42, 0.30);
+  }
+
+  .modal-header {
+    border-bottom: none;
+    padding: 18px 20px 10px;
+  }
+
+  .modal-title {
+    font-weight: 600;
+    font-size: 16px;
+  }
+
+  .modal-body {
+    padding: 10px 20px 6px;
+  }
+
+  .modal-footer {
+    border-top: none;
+    padding: 6px 20px 18px;
+  }
+
+  .modal .form-control,
+  .modal .form-select {
+    border-radius: 10px;
+    height: 40px;
+  }
+
+  .modal label.form-label {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .badge-pill {
+    border-radius: 999px;
+  }
+
+  .text-muted-small {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  @media (max-width: 1200px) {
+    .chart-card {
+      margin-bottom: 16px;
+    }
+  }
+</style>
+
+<div class="container-fluid px-4 py-3">
+  {% from 'machine_baseline/_macros.html' import top_buttons %}
+
+  <!-- 顶部导航卡片 -->
+  <div class="page-header-card">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <!-- 左侧：操作按钮（使用宏统一样式） -->
+      {% from 'machine_baseline/_macros.html' import top_buttons %}
+      <div class="d-flex align-items-center gap-2">
+        {{ top_buttons('offline1', 'offline1_export', 'offline1_import', 'offline1_page', columns_endpoint=False, charts_endpoint=False) }}
+        <button class="btn btn-primary btn-icon" data-bs-toggle="modal" data-bs-target="#warningModal">
+          <i class="bi bi-sliders"></i>
+          <span>页面维护</span>
+        </button>
+      </div>
+
+      <!-- 右侧：图表筛选数据选择 -->
+      <select id="selResist" class="form-select ms-2" style="width: 110px;">
+        <option value="">光刻胶</option>
+        {% for t in resist_types %}
+        <option value="{{ t.name }}">{{ t.name }}</option>
+        {% endfor %}
+      </select>
+
+      <select id="selMachine" class="form-select form-select-sm" style="width: 110px;">
+        <option value="">全部机台</option>
+        {% for m in machines %}
+        <option value="{{ m.name }}">{{ m.name }}</option>
+        {% endfor %}
+      </select>
+
+      <select id="selTarget" class="form-select" style="width: 110px;">
+        <option value="">目标厚度</option>
+        {% for t in thickness_list %}
+        <option value="{{ t }}">{{ t }}</option>
+        {% endfor %}
+      </select>
+
+    </div>
+  </div>
+
+  <!-- 图表区：两张图横向排列 -->
+  <div class="d-flex flex-column gap-3 mb-3">
+
+    <!-- 平均值趋势图 -->
+    <div class="chart-card flex-grow-1" style="min-width: 520px;">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <div class="chart-title mb-0">
+          <i class="bi bi-layers-half"></i>
+          <span>平均值趋势图</span>
+        </div>
+        <div class="text-muted-small d-none d-md-block" id="avgInfoText">
+          <!-- 选中组合信息写在这里（JS 可按需填充） -->
+        </div>
+      </div>
+
+      <!-- 图表容器 -->
+      <div id="avgChart" style="width: 100%; height: 420px;"></div>
+      <div id="avgMessage" class="text-muted-small mt-1"></div>
+    </div>
+
+    <!-- CV% 趋势图 -->
+    <div class="chart-card flex-grow-1" style="min-width: 620px;">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <div class="chart-title mb-0">
+          <i class="bi bi-activity"></i>
+          <span>CV% 趋势图</span>
+        </div>
+        <div class="text-muted-small d-none d-md-block" id="cvInfoText"></div>
+      </div>
+      <div id="cvChart" style="width: 100%; height: 320px;"></div>
+      <div id="cvMessage" class="text-muted-small mt-1"></div>
+    </div>
+
+  </div>
+
+  <!-- 数据表格卡片 -->
+  <div class="page-card table-wrap-card">
+
+    <!-- 原来这里就有的标题行：只保留左侧标题 + 条数 -->
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <div class="d-flex align-items-center gap-2">
+        <span class="chart-title mb-0" style="font-size: 15px;">
+          <i class="bi bi-table"></i>
+          <span>光刻胶记录</span>
+        </span>
+        <span class="badge bg-light text-muted border border-light badge-pill">
+          共 {{ pagination.total if pagination else records|length }} 条
+        </span>
+      </div>
+    </div>
+
+    <!-- ✅ 新增：筛选 + 导出/导入/删除 放在同一行 -->
+    <div class="d-flex justify-content-between align-items-end flex-wrap mb-3">
+
+      <!-- 左侧：筛选表单（就是你原来的 form，搬进来） -->
+      <form class="d-flex flex-wrap align-items-end gap-3"
+            method="get" action="{{ url_for('machine.offline1_page') }}">
+
+        <div class="d-flex flex-column">
+          <label class="form-label text-muted-small mb-1">光刻胶</label>
+          <select name="resist" class="form-select form-select-sm" style="width: 110px;">
+            <option value="">全部</option>
+            {% for t in resist_types %}
+            <option value="{{ t.name }}" {% if filter_resist == t.name %}selected{% endif %}>
+              {{ t.name }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- 新增：机台筛选 -->
+        <div class="d-flex flex-column">
+          <label class="form-label text-muted-small mb-1">机台</label>
+          <select name="machine" class="form-select form-select-sm" style="width: 110px;">
+            <option value="">全部</option>
+            {% for m in machines %}
+            <option value="{{ m.name }}" {% if filter_machine == m.name %}selected{% endif %}>
+              {{ m.name }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+
+        <!-- 目标厚度筛选 -->
+        <div class="d-flex flex-column">
+          <label class="form-label text-muted-small mb-1">目标厚度</label>
+          <select name="target" class="form-select form-select-sm" style="width: 110px;">
+            <option value="">全部</option>
+            {% for t in thickness_list %}
+            <option value="{{ t }}" {% if filter_target == t %}selected{% endif %}>
+              {{ t }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- 查询 / 重置 -->
+        <div class="d-flex align-items-end gap-2">
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm btn-icon mt-3 mt-md-0">
+              <i class="bi bi-search"></i>
+              <span>查询</span>
+            </button>
+
+            <a href="{{ url_for('machine.offline1_page') }}"
+               class="btn btn-outline-secondary btn-sm btn-icon mt-3 mt-md-0">
+              <i class="bi bi-arrow-counterclockwise"></i>
+              <span>重置</span>
+            </a>
+          </div>
+        </div>
+      </form>
+
+      <!-- 右侧：新增 / 导出 / 导入 / 删除 -->
+      <div class="d-flex gap-2 mt-3 mt-md-0">
+        <!-- 新增记录 -->
+        <button type="button"
+                class="btn btn-primary btn-sm btn-icon"
+                data-bs-toggle="modal"
+                data-bs-target="#addModal">
+          <i class="bi bi-plus-circle"></i>
+          <span>新增</span>
+        </button>
+
+        <!-- 导出：携带当前筛选条件 -->
+        <a class="btn btn-outline-secondary btn-sm btn-icon"
+           href="{{ url_for('machine.offline1_export',
+                           resist=filter_resist,
+                           target=filter_target,
+                           machine=filter_machine) }}">
+          <i class="bi bi-download"></i>
+          <span>导出</span>
+        </a>
+
+        <!-- 导入：选择文件后自动提交 -->
+        <form method="post"
+              action="{{ url_for('machine.offline1_import') }}"
+              enctype="multipart/form-data" class="d-inline">
+          <label class="btn btn-outline-secondary btn-sm btn-icon mb-0">
+            <i class="bi bi-upload"></i>
+            <span>导入</span>
+            <input type="file" name="file" accept=".csv" hidden onchange="this.form.submit()">
+          </label>
+        </form>
+
+        <!-- ✅ 新：直接删除选中记录（不再弹维护弹窗） -->
+        <button type="button"
+                class="btn btn-outline-danger btn-sm btn-icon"
+                id="btnBulkDelete">
+          <i class="bi bi-trash"></i>
+          <span>删除</span>
+        </button>
+      </div>
+
+    </div>
+
+    <!-- 表格 -->
+    <div class="table-responsive">
+      <table class="table table-hover table-striped align-middle text-nowrap">
+
+        <thead style="text-align:center; background:#45af65;font-weight:600;">
+          <tr>
+            <th class="checkbox-col">
+              <input class="form-check-input" type="checkbox" id="checkAll">
+            </th>
+            <th>日期</th>
+            <th>机台</th>
+            <th>光刻胶</th>
+            <th>目标厚度</th>
+
+            <!-- 九点厚度 -->
+            <th>C</th><th>TC</th><th>T</th>
+            <th>BC</th><th>B</th>
+            <th>LC</th><th>L</th>
+            <th>RC</th><th>R</th>
+
+            <!-- 统计量 -->
+            <th>平均值</th>
+            <th>Range</th>
+            <th>CV%</th>
+
+            <!-- 新增环境 / 工艺字段 -->
+            <th>温度 (℃)</th>
+            <th>湿度 (%)</th>
+            <th>预转速 (rpm)</th>
+            <th>主转速 (rpm)</th>
+            <th>备注</th>
+            <th style="min-width:80px;max-width:80px;">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in records %}
+          <tr>
+            <!-- 选择复选框 -->
+            <td class="checkbox-col">
+              <input class="form-check-input record-check" type="checkbox" value="{{ r.id }}">
+            </td>
+            <td>{{ r.month.strftime('%Y-%m-%d') }}</td>
+            <td>{{ r.machine }}</td>
+            <td>{{ r.resist }}</td>
+            <td>{{ r.target_thickness }}</td>
+
+            {# 九点厚度 #}
+            <td>{{ fmt(r.c) }}</td>
+            <td>{{ fmt(r.tc) }}</td>
+            <td>{{ fmt(r.t) }}</td>
+            <td>{{ fmt(r.bc) }}</td>
+            <td>{{ fmt(r.b) }}</td>
+            <td>{{ fmt(r.lc) }}</td>
+            <td>{{ fmt(r.l) }}</td>
+            <td>{{ fmt(r.rc) }}</td>
+            <td>{{ fmt(r.r) }}</td>
+
+            {# 统计量：平均值 / Range / CV% #}
+            <td>{{ fmt(r.mean) }}</td>
+            <td>{{ fmt(r.range) }}</td>
+            <td>{% if r.cv is not none %}{{ '%.2f'|format(r.cv * 100) }}%{% endif %}</td>
+
+            {# 环境 / 工艺参数 #}
+            <td>{{ fmt(r.temperature) }}</td>
+            <td>{{ fmt(r.humidity) }}</td>
+            <td>{{ r.pre_spin_speed or '' }}</td>
+            <td>{{ r.main_spin_speed or '' }}</td>
+            <td>
+              {% set remark = r.remark or '' %}
+              {% if remark.strip() %}
+                <i class="bi bi-info-circle"
+                  style="font-size: 18px; cursor: pointer;"
+                  data-bs-toggle="popover"
+                  data-bs-trigger="hover"
+                  data-bs-content="{{ remark }}">
+                </i>
+                {{ remark[:6] ~ ('...' if remark|length > 6 else '') }}
+              {% endif %}
+            </td>
+
+            <!-- 操作列：编辑 -->
+            <td>
+              <button type="button"
+                      class="btn btn-link btn-sm p-0 js-edit-record"
+                      data-id="{{ r.id }}"
+                      data-date="{{ r.month.strftime('%Y-%m-%d') }}"
+                      data-machine="{{ r.machine }}"
+                      data-resist="{{ r.resist }}"
+                      data-target="{{ r.target_thickness }}"
+                      data-temperature="{{ r.temperature or '' }}"
+                      data-humidity="{{ r.humidity or '' }}"
+                      data-pre_spin_speed="{{ r.pre_spin_speed or '' }}"
+                      data-main_spin_speed="{{ r.main_spin_speed or '' }}"
+                      data-remark="{{ r.remark or '' }}"
+                      data-c="{{ r.c or '' }}"
+                      data-tc="{{ r.tc or '' }}"
+                      data-t="{{ r.t or '' }}"
+                      data-bc="{{ r.bc or '' }}"
+                      data-b="{{ r.b or '' }}"
+                      data-lc="{{ r.lc or '' }}"
+                      data-l="{{ r.l or '' }}"
+                      data-rc="{{ r.rc or '' }}"
+                      data-r="{{ r.r or '' }}">
+                编辑
+              </button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+
+      </table>
+    </div>
+
+    <!-- 分页 -->
+    {% if pagination and pagination.pages > 1 %}
+    <nav aria-label="Page navigation" class="mt-2">
+      <ul class="pagination pagination-sm justify-content-center mb-0">
+        <!-- 上一页 -->
+        <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+          <a class="page-link"
+             href="{% if pagination.has_prev %}{{ url_for('machine.offline1_page',
+                                                        page=pagination.prev_num,
+                                                        resist=filter_resist,
+                                                        target=filter_target,
+                                                        machine=filter_machine) }}{% else %}#{% endif %}">
+            上一页
+          </a>
+        </li>
+
+        <!-- 中间页码 -->
+        {% for p in range(1, pagination.pages + 1) %}
+        <li class="page-item {% if p == pagination.page %}active{% endif %}">
+          <a class="page-link"
+             href="{{ url_for('machine.offline1_page',
+                              page=p,
+                              resist=filter_resist,
+                              target=filter_target,
+                              machine=filter_machine) }}">
+            {{ p }}
+          </a>
+        </li>
+        {% endfor %}
+
+        <!-- 下一页 -->
+        <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+          <a class="page-link"
+             href="{% if pagination.has_next %}{{ url_for('machine.offline1_page',
+                                                          page=pagination.next_num,
+                                                          resist=filter_resist,
+                                                          target=filter_target,
+                                                          machine=filter_machine) }}{% else %}#{% endif %}">
+            下一页
+          </a>
+        </li>
+      </ul>
+    </nav>
+    {% endif %}
+
+  </div>  <!-- page-card 结束 -->
+
+  <!-- ✅ 新：批量删除隐藏表单（供“删除”按钮提交） -->
+  <form id="bulkDeleteForm" method="post" action="{{ url_for('machine.offline1_delete') }}">
+    <input type="hidden" name="ids" id="bulkDeleteIds">
+  </form>
+
+</div>
+
+<!-- ========== 新增记录弹窗 ========== -->
+<div class="modal fade" id="addModal" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-content">
+      <form method="post" action="{{ url_for('machine.offline1_add') }}">
+      <!-- 后面新增弹窗、编辑弹窗等保持不变 -->
+
+        <div class="modal-header">
+          <h5 class="modal-title">
+            <i class="bi bi-plus-circle me-2 text-primary"></i>新增 Offline &amp; Inline 厚度记录
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+
+        <div class="modal-body">
+          <!-- 基本信息 -->
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">
+              <label class="form-label">日期</label>
+              <input type="date" name="date" class="form-control" required>
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">机台</label>
+              <select name="machine" class="form-select">
+                {% if machines %}
+                  {% for m in machines %}
+                  <option value="{{ m.name }}">{{ m.name }}</option>
+                  {% endfor %}
+                {% else %}
+                  <option value="Offline_1">Offline_1</option>
+                {% endif %}
+              </select>
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">目标厚度</label>
+              <input type="number" name="target" class="form-control" step="1" required>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label">光刻胶</label>
+              <select name="resist" class="form-select" required>
+                {% for t in resist_types %}
+                <option value="{{ t.name }}">{{ t.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-3">
+              <label class="form-label">温度 (℃)</label>
+              <input type="number" name="temperature" step="0.1" class="form-control">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">湿度 (%)</label>
+              <input type="number" name="humidity" step="0.1" class="form-control">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">预转速 (rpm)</label>
+              <input type="number" name="pre_spin_speed" step="1" class="form-control">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">主转速 (rpm)</label>
+              <input type="number" name="main_spin_speed" step="1" class="form-control">
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-12">
+              <label class="form-label">备注</label>
+              <textarea name="remark" rows="2" class="form-control" placeholder="可记录工艺或环境的特殊说明…"></textarea>
+            </div>
+          </div>
+
+          <!-- 九点厚度 -->
+          <h6 class="fw-semibold mb-2">九点厚度（nm）</h6>
+          <div class="row g-2 mb-1">
+            <div class="col-4 col-md-2">
+              <label class="form-label form-label-sm">C</label>
+              <input type="number" name="c" step="0.1" class="form-control form-control-sm">
+            </div>
+            <div class="col-4 col-md-2">
+              <label class="form-label form-label-sm">TC</label>
+              <input type="number" name="tc" step="0.1" class="form-control form-control-sm">
+            </div>
+            <div class="col-4 col-md-2">
+              <label class="form-label form-label-sm">T</label>
+              <input type="number" name="t" step="0.1" class="form-control form-control-sm">
+            </div>
+            <div class="col-4 col-md-2">
+              <label class="form-label form-label-sm">BC</label>
+              <input type="number" name="bc" step="0.1" class="form-control form-control-sm">
+            </div>
+            <div class="col-4 col-md-2">
+              <label class="form-label form-label-sm">B</label>
+              <input type="number" name="b" step="0.1" class="form-control form-control-sm">
+            </div>
+            <div class="col-4 col-md-2">
+              <label class="form-label form-label-sm">LC</label>
+              <input type="number" name="lc" step="0.1" class="form-control form-control-sm">
+            </div>
+            <div class="col-4 col-md-2">
+              <label class="form-label form-label-sm">L</label>
+              <input type="number" name="l" step="0.1" class="form-control form-control-sm">
+            </div>
+            <div class="col-4 col-md-2">
+              <label class="form-label form-label-sm">RC</label>
+              <input type="number" name="rc" step="0.1" class="form-control form-control-sm">
+            </div>
+            <div class="col-4 col-md-2">
+              <label class="form-label form-label-sm">R</label>
+              <input type="number" name="r" step="0.1" class="form-control form-control-sm">
+            </div>
+          </div>
+
+          <p class="text-muted-small mt-1 mb-0">
+            提示：九点厚度可以留空，系统会自动忽略空值，只用有数据的点计算平均值、Range 和 CV。
+          </p>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-icon" data-bs-dismiss="modal">
+            <i class="bi bi-x"></i><span>取消</span>
+          </button>
+          <button type="submit" class="btn btn-primary btn-icon">
+            <i class="bi bi-check2-circle"></i><span>保存</span>
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 编辑记录弹窗 ========== -->
+<div class="modal fade" id="editModal" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-content">
+      <form method="post" id="editForm">
+        <div class="modal-header">
+          <h5 class="modal-title">
+            <i class="bi bi-pencil-square me-2 text-primary"></i>编辑 Offline 厚度记录
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+
+        <div class="modal-body">
+          <input type="hidden" name="id" id="editId">
+
+          <!-- 基本信息 -->
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">
+              <label class="form-label">日期</label>
+              <input type="date" name="date" id="editDate" class="form-control" required>
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">机台</label>
+              <select name="machine" id="editMachine" class="form-select">
+                {% if machines %}
+                  {% for m in machines %}
+                  <option value="{{ m.name }}">{{ m.name }}</option>
+                  {% endfor %}
+                {% else %}
+                  <option value="Offline_1">Offline_1</option>
+                {% endif %}
+              </select>
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">目标厚度</label>
+              <input type="number" name="target" id="editTarget" class="form-control" step="1" required>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label">光刻胶</label>
+              <select name="resist" id="editResist" class="form-select" required>
+                {% for t in resist_types %}
+                <option value="{{ t.name }}">{{ t.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-3">
+              <label class="form-label">温度 (℃)</label>
+              <input type="number" name="temperature" id="editTemperature" step="0.1" class="form-control">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">湿度 (%)</label>
+              <input type="number" name="humidity" id="editHumidity" step="0.1" class="form-control">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">预转速 (rpm)</label>
+              <input type="number" name="pre_spin_speed" id="editPreSpin" step="1" class="form-control">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">主转速 (rpm)</label>
+              <input type="number" name="main_spin_speed" id="editMainSpin" step="1" class="form-control">
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-12">
+              <label class="form-label">备注</label>
+              <textarea name="remark" id="editRemark" rows="2" class="form-control"></textarea>
+            </div>
+          </div>
+
+          <!-- 九点厚度 -->
+          <h6 class="fw-semibold mb-2">九点厚度（nm）</h6>
+          <div class="row g-2 mb-1">
+            <div class="col-4 col-md-2">
+              <label class="form-label form-label-sm">C</label>
+              <input type="number" name="c" id="editC" step="0.1" class="form-control form-control-sm">
+            </div>
+            <div class="col-4 col-md-2">
+              <label class="form-label form-label-sm">TC</label>
+              <input type="number" name="tc" id="editTC" step="0.1" class="form-control form-control-sm">
+            </div>
+            <div class="col-4 col-md-2">
+              <label class="form-label form-label-sm">T</label>
+              <input type="number" name="t" id="editT" step="0.1" class="form-control form-control-sm">
+            </div>
+            <div class="col-4 col-md-2">
+              <label class="form-label form-label-sm">BC</label>
+              <input type="number" name="bc" id="editBC" step="0.1" class="form-control form-control-sm">
+            </div>
+            <div class="col-4 col-md-2">
+              <label class="form-label form-label-sm">B</label>
+              <input type="number" name="b" id="editB" step="0.1" class="form-control form-control-sm">
+            </div>
+            <div class="col-4 col-md-2">
+              <label class="form-label form-label-sm">LC</label>
+              <input type="number" name="lc" id="editLC" step="0.1" class="form-control form-control-sm">
+            </div>
+            <div class="col-4 col-md-2">
+              <label class="form-label form-label-sm">L</label>
+              <input type="number" name="l" id="editL" step="0.1" class="form-control form-control-sm">
+            </div>
+            <div class="col-4 col-md-2">
+              <label class="form-label form-label-sm">RC</label>
+              <input type="number" name="rc" id="editRC" step="0.1" class="form-control form-control-sm">
+            </div>
+            <div class="col-4 col-md-2">
+              <label class="form-label form-label-sm">R</label>
+              <input type="number" name="r" id="editRPoint" step="0.1" class="form-control form-control-sm">
+            </div>
+          </div>
+
+          <p class="text-muted-small mt-1 mb-0">
+            提示：九点厚度可以留空，系统会自动忽略空值，只用有数据的点计算平均值、Range 和 CV。
+          </p>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-icon" data-bs-dismiss="modal">
+            <i class="bi bi-x"></i><span>取消</span>
+          </button>
+          <button type="submit" class="btn btn-primary btn-icon">
+            <i class="bi bi-check2-circle"></i><span>保存</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 预警线设置弹窗 ========== -->
+<div class="modal fade" id="warningModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+
+      <script>
+        // 弹窗打开时重置表单
+        document.getElementById("warningModal").addEventListener("show.bs.modal", () => {
+          const ids = [
+            "wResist","wChart","wTarget","wUpper","wLower",
+            "mAvgYMin","mAvgYMax","mAvgYStep","mAvgYType",
+            "mCvYMin","mCvYMax","mCvYStep","mCvYType"
+          ];
+          ids.forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (el.tagName === "SELECT") {
+              el.selectedIndex = 0;
+            } else {
+              el.value = "";
+            }
+          });
+        });
+      </script>
+
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-sliders me-2 text-primary"></i>页面维护
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <!-- ========== 预警线设置区域 ========== -->
+        <div class="mb-2">
+          <span class="badge bg-primary-soft text-primary rounded-pill px-3 py-1" style="font-size: 12px;">
+            预警线设置
+          </span>
+        </div>
+
+        <div class="mb-2" style="max-width: 360px;">
+          <label class="form-label">光刻胶</label>
+          <select id="wResist" class="form-select" onchange="loadTargets()">
+            <option value="">-- 选择光刻胶 --</option>
+            {% for t in resist_types %}
+            <option value="{{ t.name }}">{{ t.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="row g-2 mb-2" style="max-width: 420px;">
+          <div class="col-6">
+            <label class="form-label">图表</label>
+            <select id="wChart" class="form-select">
+              <option value="avg">平均值趋势图</option>
+              <option value="cv">CV% 趋势图</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">目标厚度</label>
+            <select id="wTarget" class="form-select">
+              <option value="">-- 请选择目标厚度 --</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row g-2 mb-3" style="max-width: 420px;">
+          <div class="col-6">
+            <label class="form-label">上限</label>
+            <input id="wUpper" type="number" class="form-control" placeholder="可留空">
+          </div>
+          <div class="col-6">
+            <label class="form-label">下限</label>
+            <input id="wLower" type="number" class="form-control" placeholder="可留空">
+          </div>
+        </div>
+
+        <!-- ========== 纵坐标设置区域 ========== -->
+        <hr class="my-3">
+        <div class="mb-1 d-flex align-items-center justify-content-between">
+          <div>
+            <h6 class="fw-semibold mb-0">纵坐标设置（可选）</h6>
+            <p class="text-muted-small mb-0">
+              仅对当前选择的 光刻胶 + 目标厚度 + 图表 生效；留空则使用自动坐标。
+            </p>
+          </div>
+        </div>
+
+        <!-- 平均值趋势图纵坐标 -->
+        <div class="mt-2" style="max-width: 520px;">
+          <label class="form-label">平均值趋势图纵坐标</label>
+          <div class="row g-2 mb-1">
+            <div class="col-4 col-md-3">
+              <input id="mAvgYMin" type="number" class="form-control" placeholder="最小值">
+            </div>
+            <div class="col-4 col-md-3">
+              <input id="mAvgYMax" type="number" class="form-control" placeholder="最大值">
+            </div>
+            <div class="col-4 col-md-3">
+              <input id="mAvgYStep" type="number" class="form-control" placeholder="步进">
+            </div>
+            <div class="col-12 col-md-3">
+              <select id="mAvgYType" class="form-select">
+                <option value="">类型</option>
+                <option value="int">整数</option>
+                <option value="float1">一位小数</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- CV% 趋势图纵坐标 -->
+        <div class="mt-3" style="max-width: 520px;">
+          <label class="form-label">CV% 趋势图纵坐标</label>
+          <div class="row g-2 mb-1">
+            <div class="col-4 col-md-3">
+              <input id="mCvYMin" type="number" class="form-control" placeholder="最小值">
+            </div>
+            <div class="col-4 col-md-3">
+              <input id="mCvYMax" type="number" class="form-control" placeholder="最大值">
+            </div>
+            <div class="col-4 col-md-3">
+              <input id="mCvYStep" type="number" class="form-control" placeholder="步进">
+            </div>
+            <div class="col-12 col-md-3">
+              <select id="mCvYType" class="form-select">
+                <option value="">类型</option>
+                <option value="percent">百分数</option>
+                <option value="float1">一位小数</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 10px;">
+        <button type="button" class="btn btn-secondary dialog-btn" data-bs-dismiss="modal">取消</button>
+        <button type="button" class="btn btn-primary dialog-btn" id="saveSettingBtn">保存</button>
+      </div>
+
+      <style>
+      /* 修复弹窗底部按钮对齐问题：文字始终垂直居中 */
+      .dialog-btn {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          height: 40px;           /* 按钮高度 */
+          padding: 0 20px;        /* 左右保持原样 */
+          line-height: normal;    /* 避免默认 line-height 导致文字偏移 */
+      }
+      .bg-primary-soft {
+          background-color: rgba(37, 99, 235, 0.08);
+      }
+      </style>
+
+    </div>
+  </div>
+</div>
+
+<!-- ========== 图表 JS：完整重建版本（ECharts + 预警线 + 纵坐标设置） ========== -->
+<script src="{{ url_for('static', filename='vendor/echarts.min.js') }}"></script>
+
+<script>
+/* -------------------------
+   0. 后端提供的数据
+-------------------------- */
+// allData = { "AZ6112_1500": [{date, avg, cv}, ...], ... }
+const allData = {{ chart_data|tojson }} || {};
+
+// warningLines = { "AZ6112_1500": { avg:{upper,lower}, cv:{upper,lower} } }
+let warningLines = {{ warning_lines|tojson }} || {};
+
+// axisSettings = { "AZ6112_1500": { avg:{y_min,y_max,y_step,y_type}, cv:{...} } }
+let axisSettings = {{ axis_settings|tojson }} || {};
+
+
+/* -------------------------
+   1. DOM 获取
+-------------------------- */
+const avgDom = document.getElementById("avgChart");
+const cvDom  = document.getElementById("cvChart");
+const avgMsg = document.getElementById("avgMessage");
+const cvMsg  = document.getElementById("cvMessage");
+
+const avgInfo = document.getElementById("avgInfoText");
+const cvInfo  = document.getElementById("cvInfoText");
+
+const selResist = document.getElementById("selResist");
+const selTarget = document.getElementById("selTarget");
+
+// ECharts
+let avgChart = echarts.init(avgDom);
+let cvChart  = echarts.init(cvDom);
+/* ===========================
+   动态加载目标厚度（弹窗）
+=========================== */
+function loadTargets() {
+    const resist = document.getElementById("wResist").value.trim();
+    const sel = document.getElementById("wTarget");
+
+    // 清空
+    sel.innerHTML = '<option value="">-- 请选择目标厚度 --</option>';
+
+    if (!resist) return;
+
+    // 从 allData 中找所有 key，例如 "AZ6112_1500"
+    const keys = Object.keys(allData);
+
+    const thicknesses = keys
+        .filter(k => k.startsWith(resist + "_"))
+        .map(k => Number(k.split("_")[1]))
+        .sort((a, b) => a - b);
+
+    // 填充
+    thicknesses.forEach(t => {
+        const opt = document.createElement("option");
+        opt.value = t;
+        opt.textContent = t;
+        sel.appendChild(opt);
+    });
+}
+
+/* ===========================
+   关闭“页面维护”弹窗
+=========================== */
+function hideWarningDialog() {
+    const modalEl = document.getElementById("warningModal");
+    if (!modalEl) return;
+
+    // 使用 Bootstrap5 的 Modal 实例来关闭
+    const instance = bootstrap.Modal.getInstance(modalEl)
+                   || new bootstrap.Modal(modalEl);
+    instance.hide();
+}
+
+/* ===========================
+   保存预警线 + 纵坐标设置
+=========================== */
+function saveWarning() {
+  const wResist = document.getElementById("wResist");
+  const wTarget = document.getElementById("wTarget");
+  const wChart  = document.getElementById("wChart");
+
+  const wUpper  = document.getElementById("wUpper");
+  const wLower  = document.getElementById("wLower");
+
+  const mAvgYMin  = document.getElementById("mAvgYMin");
+  const mAvgYMax  = document.getElementById("mAvgYMax");
+  const mAvgYStep = document.getElementById("mAvgYStep");
+  const mAvgYType = document.getElementById("mAvgYType");
+
+  const mCvYMin   = document.getElementById("mCvYMin");
+  const mCvYMax   = document.getElementById("mCvYMax");
+  const mCvYStep  = document.getElementById("mCvYStep");
+  const mCvYType  = document.getElementById("mCvYType");
+
+  const r = wResist.value.trim();
+  const t = wTarget.value;
+  const chart = wChart.value;
+
+  if (!r || !t || !chart) {
+    alert("请选择光刻胶、目标厚度和图表类型");
+    return;
+  }
+
+  const targetNum = Number(t);
+  if (!Number.isFinite(targetNum)) {
+    alert("目标厚度格式不正确");
+    return;
+  }
+
+  // 预警线 payload
+  const payloadWarning = {
+    resist: r,
+    target: targetNum,
+    chart_type: chart,
+    upper: wUpper.value !== "" ? Number(wUpper.value) : null,
+    lower: wLower.value !== "" ? Number(wLower.value) : null,
+  };
+
+  // 两个图的纵坐标配置
+  const axisPayloads = [
+    {
+      resist: r,
+      target: targetNum,
+      chart_type: "avg",
+      y_min: mAvgYMin.value !== "" ? Number(mAvgYMin.value) : null,
+      y_max: mAvgYMax.value !== "" ? Number(mAvgYMax.value) : null,
+      y_step: mAvgYStep.value !== "" ? Number(mAvgYStep.value) : null,
+      y_type: mAvgYType.value || null,
+    },
+    {
+      resist: r,
+      target: targetNum,
+      chart_type: "cv",
+      y_min: mCvYMin.value !== "" ? Number(mCvYMin.value) : null,
+      y_max: mCvYMax.value !== "" ? Number(mCvYMax.value) : null,
+      y_step: mCvYStep.value !== "" ? Number(mCvYStep.value) : null,
+      y_type: mCvYType.value || null,
+    },
+  ];
+
+  // 只保留“至少填了一个值”的纵坐标配置
+  const axisToSave = axisPayloads.filter((cfg) =>
+    cfg.y_min !== null ||
+    cfg.y_max !== null ||
+    cfg.y_step !== null ||
+    cfg.y_type
+  );
+
+  // 先保存预警线
+  fetch("{{ url_for('machine.offline1_save_warning') }}", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payloadWarning),
+  })
+    .then((resp) => resp.json())
+    .then((res) => {
+      if (res.status !== "ok") {
+        throw new Error(res.msg || "预警线保存失败");
+      }
+
+      // 更新前端 warningLines 缓存
+      const key = makeKey(r, t);
+      if (!warningLines[key]) warningLines[key] = {};
+      if (!warningLines[key][chart]) warningLines[key][chart] = {};
+
+      warningLines[key][chart].upper = payloadWarning.upper;
+      warningLines[key][chart].lower = payloadWarning.lower;
+
+      // 如果用户没有填纵坐标配置，就直接返回空数组
+      if (axisToSave.length === 0) {
+        return [];
+      }
+
+      // 保存纵坐标设置
+      return Promise.all(
+        axisToSave.map((cfg) =>
+          fetch("{{ url_for('machine.offline1_save_axis') }}", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(cfg),
+          }).then((r) => r.json())
+        )
+      );
+    })
+    .then((axisResults) => {
+      // 如果没有纵坐标需要保存，axisResults 就是 []
+      const failed = (axisResults || []).filter(
+        (r) => !r || r.status !== "ok"
+      );
+      if (failed.length) {
+        // 后端返回了错误信息
+        throw new Error(failed[0].msg || "纵坐标设置保存失败");
+      }
+
+      // 全部成功，更新前端 axisSettings 缓存
+      const key = makeKey(r, t);
+      if (!axisSettings[key]) axisSettings[key] = {};
+
+      axisToSave.forEach((cfg) => {
+        axisSettings[key][cfg.chart_type] = {
+          y_min: cfg.y_min,
+          y_max: cfg.y_max,
+          y_step: cfg.y_step,
+          y_type: cfg.y_type,
+        };
+      });
+
+      // **只在所有步骤都成功时** 才弹出成功提示
+      alert("页面设置已保存！");
+      hideWarningDialog();
+      renderCharts();
+    })
+    .catch((err) => {
+      console.error(err);
+      // 统一错误出口，只弹一次失败提示
+      alert(err.message || "保存失败，请检查网络或输入数据格式。");
+    });
+}
+
+/* -------------------------
+   2. 工具函数
+-------------------------- */
+function makeKey(resist, target){
+    return resist.trim() + "_" + String(Number(target));
+}
+
+function buildDataZoom(total, visible = 15, bottom = 3) {
+    if (!total || total <= 0) {
+        return [
+            { type: "inside", start: 0, end: 100 },
+            { type: "slider", start: 0, end: 100, height: 20, bottom: bottom }
+        ];
+    }
+    const count = Math.min(visible, total);
+    const startIndex = total - count;
+    const endIndex = total - 1;
+
+    return [
+        {
+            type: "inside",
+            startValue: startIndex,
+            endValue: endIndex,
+        },
+        {
+            type: "slider",
+            startValue: startIndex,
+            endValue: endIndex,
+            height: 20,
+            bottom: bottom,
+        },
+    ];
+}
+
+/* ========== 绑定保存按钮事件 ========== */
+document.getElementById("saveSettingBtn").addEventListener("click", () => {
+    saveWarning();
+});
+
+/* -------------------------
+   3. 渲染图表
+-------------------------- */
+function renderCharts() {
+    const resist = selResist.value;
+    const target = selTarget.value;
+
+    if (!resist || !target) {
+        avgChart.clear();
+        cvChart.clear();
+        avgMsg.textContent = "请选择光刻胶与目标厚度。";
+        cvMsg.textContent  = "";
+        return;
+    }
+
+    const key = makeKey(resist, target);
+    const rows = allData[key] || [];
+
+    if (!rows.length) {
+        avgChart.clear();
+        cvChart.clear();
+        avgMsg.textContent = "当前组合暂无数据";
+        cvMsg.textContent  = "";
+        return;
+    }
+
+    avgMsg.textContent = "";
+    cvMsg.textContent  = "";
+
+    avgInfo.textContent = `当前：${resist} / ${target} nm`;
+    cvInfo.textContent  = `当前：${resist} / ${target} nm`;
+
+    /* 数据分离 */
+    
+    const dates   = rows.map(r => r.date);
+    const labelInterval = dates.length > 20
+        ? Math.ceil(dates.length / 10)
+        : 0;
+    const labelRotate = dates.length > 20 ? 45 : 30;
+    const avgVals = rows.map(r => r.avg);
+    const cvVals  = rows.map(r => r.cv != null ? (r.cv * 100) : null);
+    const remarks = rows.map(r => (r.remark || "").trim());
+
+    // 有备注的点，生成 Pin 标记数据
+    const remarkPoints = remarks
+        .map((txt, idx) => {
+            if (!txt) return null;
+            const x = dates[idx];
+            const y = avgVals[idx];
+            if (x == null || y == null) return null;
+            return {
+                name: "备注",
+                value: [x, y],   // [类目轴值, 数值轴值]
+                remark: txt,
+            };
+        })
+        .filter(Boolean);
+
+    /* 预警线处理 */
+    const entry = warningLines[key] || {};
+    const avgWL = entry.avg || {};
+    const cvWL  = entry.cv  || {};
+
+
+    const avgUp = avgWL.upper != null ? rows.map(() => avgWL.upper) : null;
+    const avgLo = avgWL.lower != null ? rows.map(() => avgWL.lower) : null;
+
+    const cvUp  = cvWL.upper != null ? rows.map(() => cvWL.upper * 100) : null;
+    const cvLo  = cvWL.lower != null ? rows.map(() => cvWL.lower * 100) : null;
+
+    /* -------------------------
+       平均值趋势图 yAxis 配置
+    -------------------------- */
+    function buildAvgYAxis() {
+        const aset = axisSettings[key]?.avg || {};
+        const has = aset.y_min != null || aset.y_max != null || aset.y_step != null || aset.y_type;
+
+        let base = { type: "value", name: "厚度 (nm)" };
+
+        if (!has) {
+            return Object.assign({}, base, {
+                scale: true,
+                min: (val) => val.min - (val.max - val.min) * 0.2,
+                max: (val) => val.max + (val.max - val.min) * 0.2,
+            });
+        }
+
+        let y = Object.assign({}, base);
+        if (aset.y_min != null) y.min = aset.y_min;
+        if (aset.y_max != null) y.max = aset.y_max;
+        if (aset.y_step != null) y.interval = aset.y_step;
+
+        if (aset.y_type === "int") {
+            y.axisLabel = { formatter: (v)=>Math.round(v).toString() };
+        } else if (aset.y_type === "float1") {
+            y.axisLabel = { formatter: (v)=>v.toFixed(1) };
+        }
+
+        return y;
+    }
+
+    /* -------------------------
+       CV% 趋势图 yAxis 配置
+    -------------------------- */
+    function buildCvYAxis() {
+        const aset = axisSettings[key]?.cv || {};
+        const has = aset.y_min != null || aset.y_max != null || aset.y_step != null || aset.y_type;
+
+        let base = {
+            type: "value",
+            name: "CV%",
+            axisLabel: { formatter: (v)=>v.toFixed(2) + "%" }
+        };
+
+        if (!has) {
+            return Object.assign({}, base, {
+                min: 0,
+                max: (val)=> val.max * 1.2,
+            });
+        }
+
+        let y = Object.assign({}, base);
+        if (aset.y_min != null) y.min = aset.y_min;
+        if (aset.y_max != null) y.max = aset.y_max;
+        if (aset.y_step != null) y.interval = aset.y_step;
+
+        if (aset.y_type === "percent") {
+            y.axisLabel = { formatter: (v)=>v.toFixed(2) + "%" };
+        } else if (aset.y_type === "float1") {
+            y.axisLabel = { formatter: (v)=>v.toFixed(1) };
+        }
+
+        return y;
+    }
+
+    /* -------------------------
+       平均值图配置
+    -------------------------- */
+    const avgSeries = [
+        { name:"平均值", type:"line", data:avgVals, smooth:true, symbol:"circle" }
+    ];
+    if (avgUp) avgSeries.push({ name:"上限", type:"line", data:avgUp, symbol:"none", lineStyle:{type:"dashed"} });
+    if (avgLo) avgSeries.push({ name:"下限", type:"line", data:avgLo, symbol:"none", lineStyle:{type:"dashed"} });
+
+    // 有备注时，追加红色 Pin 标记
+    if (remarkPoints.length) {
+        avgSeries.push({
+            name: "备注",
+            type: "scatter",
+            yAxisIndex: 0,
+            symbol: "pin",
+            symbolSize: 20,
+            symbolOffset: [0, -18],
+            itemStyle: { color: "#ff4d4f" },
+            data: remarkPoints,
+            tooltip: {
+                trigger: "item", // 鼠标指到 pin 时单独弹出
+                formatter: (p) => {
+                    const [x, y] = p.value;
+                    const remark = p.data.remark || "";
+                    const yText = (typeof y === "number" ? y.toFixed(1) : y);
+                    return `${x}<br/>平均值：${yText}<br/>备注：${remark}`;
+                }
+            }
+        });
+    }
+
+    avgChart.setOption({
+            tooltip: {
+                trigger: "axis",
+                formatter: (params) => {
+                    const p = params[0];    // 仅显示平均值
+                    const value = parseFloat(p.data).toFixed(1);  // 保留 1 位小数
+                    return `${p.axisValue}<br/>
+                    ● 平均值：${value}`;
+                }
+            },
+        legend:{ data:avgSeries.map(s=>s.name), top:2 },
+        grid:{ left:60, right:30, top:40, bottom:80 },
+        xAxis:{
+            type:"category",
+            data:dates,
+            axisLabel:{
+                interval: labelInterval,
+                rotate: labelRotate,
+                margin:16,
+                hideOverlap: true,
+            },
+        },
+        yAxis: buildAvgYAxis(),
+        dataZoom: buildDataZoom(dates.length, 15, 3),
+
+        series: avgSeries,
+    });
+
+
+    /* -------------------------
+       CV% 图配置
+    -------------------------- */
+    const cvSeries = [
+        { name:"CV%", type:"line", data:cvVals, smooth:true, symbol:"circle" }
+    ];
+    if (cvUp) cvSeries.push({ name:"上限", type:"line", data:cvUp, symbol:"none", lineStyle:{type:"dashed"} });
+    if (cvLo) cvSeries.push({ name:"下限", type:"line", data:cvLo, symbol:"none", lineStyle:{type:"dashed"} });
+
+    cvChart.setOption({
+            tooltip: {
+                trigger: "axis",
+                formatter: (params) => {
+                    const p = params[0];
+                    const value = (parseFloat(p.data)).toFixed(2); // % 显示一位小数
+                    return `${p.axisValue}<br/>
+                    ● CV%：${value}%`;
+                }
+            },
+        legend:{ data:cvSeries.map(s=>s.name), top:2 },
+        grid:{ left:60, right:30, top:30, bottom:100 },
+        xAxis:{
+            type:"category",
+            data:dates,
+            axisLabel:{
+                interval: labelInterval,
+                rotate: labelRotate,
+                margin:16,
+                hideOverlap: true,
+            },
+        },
+        yAxis: buildCvYAxis(),
+        dataZoom: buildDataZoom(dates.length, 15, 0),
+        series: cvSeries,
+    });
+}
+
+
+/* -------------------------
+   4. 下拉切换
+-------------------------- */
+selResist?.addEventListener("change", renderCharts);
+selTarget?.addEventListener("change", renderCharts);
+
+window.addEventListener("resize", ()=>{
+    avgChart?.resize();
+    cvChart?.resize();
+});
+
+// 页面加载时尝试渲染
+renderCharts();
+
+/* ============================
+   Bootstrap Popover 初始化
+   （用于备注字段悬浮提示）
+============================ */
+document.addEventListener("DOMContentLoaded", function () {
+    const popoverTriggerList = [].slice.call(
+        document.querySelectorAll('[data-bs-toggle="popover"]')
+    );
+    popoverTriggerList.map(function (el) {
+        return new bootstrap.Popover(el, {
+            container: "body",
+            html: true,
+            placement: "left",
+            trigger: "hover"
+        });
+    });
+});
+  document.addEventListener("DOMContentLoaded", function () {
+    /* ---- 1. 复选框全选 / 反选 ---- */
+    const checkAll = document.getElementById("checkAll");
+    const getRowChecks = () => Array.from(document.querySelectorAll(".record-check"));
+
+    if (checkAll) {
+      checkAll.addEventListener("change", () => {
+        getRowChecks().forEach(chk => {
+          chk.checked = checkAll.checked;
+        });
+      });
+
+      getRowChecks().forEach(chk => {
+        chk.addEventListener("change", () => {
+          const all = getRowChecks();
+          if (all.every(c => c.checked)) {
+            checkAll.checked = true;
+          } else if (!chk.checked) {
+            checkAll.checked = false;
+          }
+        });
+      });
+    }
+
+    /* ---- 2. 批量删除 ---- */
+    const btnBulkDelete = document.getElementById("btnBulkDelete");
+    if (btnBulkDelete) {
+      btnBulkDelete.addEventListener("click", () => {
+        const ids = getRowChecks()
+          .filter(chk => chk.checked)
+          .map(chk => chk.value);
+
+        if (!ids.length) {
+          alert("请先勾选要删除的记录。");
+          return;
+        }
+
+        if (!confirm(`确定要删除选中的 ${ids.length} 条记录吗？`)) {
+          return;
+        }
+
+        document.getElementById("bulkDeleteIds").value = ids.join(",");
+        document.getElementById("bulkDeleteForm").submit();
+      });
+    }
+
+    /* ---- 3. 编辑弹窗填充 ---- */
+    const editModalEl = document.getElementById("editModal");
+    const editForm = document.getElementById("editForm");
+    const updateUrlTemplate = "/machine/baseline/offline1/update/__ID__";
+
+    function setSelectValue(selectEl, value) {
+      if (!selectEl) return;
+      const val = (value || "").toString();
+      Array.from(selectEl.options).forEach(opt => {
+        opt.selected = (opt.value.toString() === val);
+      });
+    }
+
+    document.querySelectorAll(".js-edit-record").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.id;
+        if (!id) return;
+
+        // 动态设置表单 action 到对应记录
+        editForm.action = updateUrlTemplate.replace("__ID__", id);
+        document.getElementById("editId").value = id;
+
+        // 基本信息
+        document.getElementById("editDate").value = btn.dataset.date || "";
+        setSelectValue(document.getElementById("editMachine"), btn.dataset.machine);
+        setSelectValue(document.getElementById("editResist"), btn.dataset.resist);
+        document.getElementById("editTarget").value = btn.dataset.target || "";
+
+        // 环境参数
+        document.getElementById("editTemperature").value = btn.dataset.temperature || "";
+        document.getElementById("editHumidity").value = btn.dataset.humidity || "";
+        document.getElementById("editPreSpin").value = btn.dataset.pre_spin_speed || "";
+        document.getElementById("editMainSpin").value = btn.dataset.main_spin_speed || "";
+        document.getElementById("editRemark").value = btn.dataset.remark || "";
+
+        // 九点
+        document.getElementById("editC").value = btn.dataset.c || "";
+        document.getElementById("editTC").value = btn.dataset.tc || "";
+        document.getElementById("editT").value = btn.dataset.t || "";
+        document.getElementById("editBC").value = btn.dataset.bc || "";
+        document.getElementById("editB").value = btn.dataset.b || "";
+        document.getElementById("editLC").value = btn.dataset.lc || "";
+        document.getElementById("editL").value = btn.dataset.l || "";
+        document.getElementById("editRC").value = btn.dataset.rc || "";
+        document.getElementById("editRPoint").value = btn.dataset.r || "";
+
+        const modal = new bootstrap.Modal(editModalEl);
+        modal.show();
+      });
+    });
+  });
+
+</script>
+{% endblock %}

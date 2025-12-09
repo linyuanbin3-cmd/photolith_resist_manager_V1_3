@@ -1,0 +1,121 @@
+/* custom styles (optional) */
+/* 图表卡片美化 */
+.card.shadow-sm.my-4 {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+}
+
+#usageChart {
+  border-radius: 8px;
+  background: #fafafa;
+  transition: all 0.3s ease;
+}
+
+/* 下拉菜单轻微阴影 */
+#modelSelect {
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+/* === responsive chart size ===
+   使用 16:9 的 aspect-ratio 自适应高度，同时设置最小/最大高度避免“压扁/过高”。 */
+#usageChart {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  min-height: 360px;
+  max-height: 560px;
+  border-radius: 10px;
+  background: #fafafa;
+}
+
+/* 化学品页图表容器 */
+#chemUsageChart {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  min-height: 360px;
+  max-height: 560px;
+  border-radius: 10px;
+  background: #fafafa;
+}
+@media (max-width: 1200px) {
+  #chemUsageChart { min-height: 320px; }
+}
+
+@media (max-width: 1200px) {
+  #usageChart { min-height: 320px; }
+}
+
+body {
+  background: #F7F8FA;
+  color: #1A1A1A;
+}
+
+.app-top-nav {
+  background: #FFFFFF;
+  border-bottom: 1px solid #E5E5E5;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: none;
+}
+
+.app-top-nav__inner {
+  width: min(1280px, 100%);
+  padding: 0 24px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 24px;
+}
+
+.app-top-nav__brand {
+  font-size: 22px;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+}
+
+.app-top-nav__center {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.app-top-nav__link {
+  font-size: 15px;
+  font-weight: 500;
+  color: #444444;
+  text-decoration: none;
+  position: relative;
+}
+
+.app-top-nav__link.active {
+  color: #5B7CFA;
+}
+
+.app-top-nav__right {
+  text-align: right;
+}
+
+.app-top-nav__meta {
+  font-size: 13px;
+  color: #666666;
+}
+
+.app-main {
+  padding: 24px 0;
+}
+
+.app-main__inner {
+  width: min(1280px, 100%);
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}

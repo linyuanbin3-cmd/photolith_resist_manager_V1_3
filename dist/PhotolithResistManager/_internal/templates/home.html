@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mt-5">
+  <div class="text-center mb-5">
+    <h2 class="fw-bold mb-3">欢迎使用光刻管理系统</h2>
+    <p class="lead text-muted mb-0">请选择一个功能模块进入</p>
+  </div>
+
+  <div class="row row-cols-1 row-cols-md-3 g-4">
+    <!-- 光刻胶库存 -->
+    <div class="col">
+      <a href="{{ url_for('resist.resist_page') }}" class="text-decoration-none text-reset">
+        <div class="card h-100 shadow-sm border-0">
+          <div class="card-body d-flex flex-column">
+            <h4 class="card-title fw-bold mb-2">光刻胶库存</h4>
+            <p class="card-text text-muted flex-grow-1">
+              管理光刻胶的入库、出库、型号统计及耗用分析，支持 CSV 导入 / 导出。
+            </p>
+            <span class="mt-2 text-primary small">进入模块 →</span>
+          </div>
+        </div>
+      </a>
+    </div>
+
+    <!-- 化学品库存 -->
+    <div class="col">
+      <a href="/chemical" class="text-decoration-none text-reset">
+        <div class="card h-100 shadow-sm border-0">
+          <div class="card-body d-flex flex-column">
+            <h4 class="card-title fw-bold mb-2">化学品库存</h4>
+            <p class="card-text text-muted flex-grow-1">
+              记录化学品出库、耗用时间，支持统计、搜索以及 CSV 导入 / 导出。
+            </p>
+            <span class="mt-2 text-success small">进入模块 →</span>
+          </div>
+        </div>
+      </a>
+    </div>
+
+        <!-- 机台baseline -->
+    <div class="col">
+      <a href="{{ url_for('machine.baseline_index') }}" class="text-decoration-none text-reset">
+        <div class="card h-100 shadow-sm border-0">
+          <div class="card-body d-flex flex-column">
+            <h4 class="card-title fw-bold mb-2">机台 Baseline</h4>
+            <p class="card-text text-muted flex-grow-1">
+              管理各机台的 Baseline 信息，查看 Offline / Inline 厚度趋势和预警线。
+            </p>
+            <span class="mt-2 text-success small">进入模块 →</span>
+          </div>
+        </div>
+      </a>
+    </div>
+
+    <!-- 产线项目 -->
+    <div class="col">
+      <a href="{{ url_for('main.projects') }}" class="text-decoration-none text-reset">
+        <div class="card h-100 shadow-sm border-0">
+          <div class="card-body d-flex flex-column">
+            <h4 class="card-title fw-bold mb-2">产线项目</h4>
+            <p class="card-text text-muted flex-grow-1">
+              汇总产线项目的进展与状态，便于快速查看里程碑、风险和执行优先级。
+            </p>
+            <span class="mt-2 text-info small">进入模块 →</span>
+          </div>
+        </div>
+      </a>
+    </div>
+
+    <!-- 数据维护 -->
+    <div class="col">
+      <a href="{{ url_for('main.maintain') }}" class="text-decoration-none text-reset">
+        <div class="card h-100 shadow-sm border-0">
+          <div class="card-body d-flex flex-column">
+            <h4 class="card-title fw-bold mb-2">数据维护</h4>
+            <p class="card-text text-muted flex-grow-1">
+              统一维护型号、机台、化学品，以及光刻胶 / 化学品的历史记录，支持批量删除和重置。
+            </p>
+            <span class="mt-2 text-secondary small">进入模块 →</span>
+          </div>
+        </div>
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

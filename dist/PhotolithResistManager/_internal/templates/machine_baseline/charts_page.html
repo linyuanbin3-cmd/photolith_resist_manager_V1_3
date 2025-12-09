@@ -1,0 +1,313 @@
+{% extends 'base.html' %}
+{% block content %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/charts.css') }}">
+
+  <div class="container-fluid px-5 py-4">
+    <div class="charts-inner">
+      <div class="header-bar d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h3 class="mb-0">图配置 - {{ machine_display or machine_key }}</h3>
+          <p class="text-muted mb-0">在此配置图表，保存后会返回当前机台页面。</p>
+        </div>
+        <div>
+          <!-- 新增图表按钮已移除按设计 -->
+        </div>
+      </div>
+
+    <form id="chartsPageForm" class="d-flex flex-column gap-3">
+      <div id="chartsPageList" class="charts-list">
+        {% for cfg in charts %}
+        {% set chart_type = cfg.chart_type or cfg.chartType or 'line' %}
+          <div class="chart-card" data-cfg-id="{{ cfg.id }}">
+            <div class="chart-card-header">
+              <span class="chart-card-heading">{{ cfg.name or '新图表' }}</span>
+                <div class="chart-header-actions">
+                  <button type="button" class="chart-toggle" title="折叠/展开">
+                    <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg>
+                  </button>
+                </div>
+            </div>
+
+            <div class="chart-fields" tabindex="0">
+            <div class="form-item">
+              <label>图表标题</label>
+              <input type="text"
+                     class="form-control chart-title"
+                     placeholder="图表标题"
+                     value="{{ cfg.name }}">
+            </div>
+            <div class="form-item">
+              <label>Y 字段 key</label>
+              <input type="text"
+                     class="form-control chart-ycol"
+                     placeholder="例如 intensity1 / STD"
+                     value="{{ cfg.y_key }}">
+            </div>
+            {# 分组名（group）已移除 #}
+            <div class="form-item">
+              <label>图表类型</label>
+              <select class="form-select chart-type">
+                <option value="line" {% if chart_type == 'line' %}selected{% endif %}>折线图</option>
+                <option value="bar" {% if chart_type == 'bar' %}selected{% endif %}>柱形图</option>
+              </select>
+            </div>
+            <div class="form-item">
+              <label>Y 最小</label>
+              <input type="text"
+                     class="form-control chart-ymin"
+                     placeholder="可选"
+                     value="{{ cfg.y_min or '' }}">
+            </div>
+            <div class="form-item">
+              <label>Y 最大</label>
+              <input type="text"
+                     class="form-control chart-ymax"
+                     placeholder="可选"
+                     value="{{ cfg.y_max or '' }}">
+            </div>
+            <div class="form-item">
+              <label>Y 步进</label>
+              <input type="text"
+                     class="form-control chart-ystep"
+                     placeholder="可选"
+                     value="{{ cfg.y_step or '' }}">
+            </div>
+            <div class="form-item">
+              <label>上预警线</label>
+              <input type="text"
+                     class="form-control chart-upper"
+                     placeholder="可选"
+                     value="{{ cfg.upper or '' }}">
+            </div>
+            <div class="form-item">
+              <label>下预警线</label>
+              <input type="text"
+                     class="form-control chart-lower"
+                     placeholder="可选"
+                     value="{{ cfg.lower or '' }}">
+            </div>
+            <div class="form-item">
+              <label>Y 轴数据类型</label>
+              <select class="form-select chart-ytype">
+                <option value="integer" {% if (cfg.y_type or cfg.yType) == 'integer' %}selected{% endif %}>整数</option>
+                <option value="decimal" {% if (cfg.y_type or cfg.yType) == 'decimal' %}selected{% endif %}>小数</option>
+                <option value="percent" {% if (cfg.y_type or cfg.yType) == 'percent' %}selected{% endif %}>百分数</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="d-flex charts-actions mt-2">
+       <a class="btn btn-outline-secondary" href="{{ url_for(page_endpoint, sheet_id=sheet_id) }}">取消</a>
+        <button type="button" class="btn btn-primary" id="saveChartsPageBtn">保存</button>
+      </div>
+    </form>
+  </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const mk = '{{ machine_lower }}';
+  const listEl = document.getElementById('chartsPageList');
+  const addBtn = document.getElementById('addChartPageBtn');
+
+  function escapeHtml(value) {
+    return String(value || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function buildTypeOptions(selected) {
+    const types = [
+      { value: 'line', label: '折线图' },
+      { value: 'bar', label: '柱形图' },
+    ];
+    return types
+      .map(
+        (t) =>
+          `<option value="${t.value}" ${
+            t.value === selected ? 'selected' : ''
+          }>${t.label}</option>`
+      )
+      .join('');
+  }
+
+  function setupCard(card) {
+    if (!card) return;
+    const heading = card.querySelector('.chart-card-heading');
+    const titleInput = card.querySelector('.chart-title');
+    if (titleInput && heading) {
+      titleInput.addEventListener('input', function () {
+        const trimmed = this.value.trim();
+        heading.textContent = trimmed || '新图表';
+      });
+    }
+  }
+
+  function createCard(cfg = {}) {
+    const rawName = cfg.name || '';
+    const headingText = rawName.trim() ? rawName : '新图表';
+    const chartType = cfg.chart_type || cfg.chartType || 'line';
+    const wrapper = document.createElement('div');
+    wrapper.className = 'chart-card';
+    if (cfg.id) {
+      wrapper.dataset.cfgId = cfg.id;
+    }
+    wrapper.innerHTML = `
+      <div class="chart-card-header">
+        <span class="chart-card-heading">${escapeHtml(headingText)}</span>
+          <div class="chart-header-actions">
+            <button type="button" class="chart-toggle" title="折叠/展开">
+              <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg>
+            </button>
+          </div>
+      </div>
+
+      <div class="chart-fields" tabindex="0">
+        <div class="form-item">
+          <label>图表标题</label>
+          <input type="text"
+                 class="form-control chart-title"
+                 placeholder="图表标题"
+                 value="${escapeHtml(rawName)}">
+        </div>
+        <div class="form-item">
+          <label>Y 字段 key</label>
+          <input type="text"
+                 class="form-control chart-ycol"
+                 placeholder="例如 intensity1 / STD"
+                 value="${escapeHtml(cfg.y_key || '')}">
+        </div>
+        <!-- 分组名已移除 -->
+        <div class="form-item">
+          <label>图表类型</label>
+          <select class="form-select chart-type">
+            ${buildTypeOptions(chartType)}
+          </select>
+        </div>
+        <div class="form-item">
+          <label>Y 最小</label>
+          <input type="text"
+                 class="form-control chart-ymin"
+                 placeholder="可选"
+                 value="${escapeHtml(cfg.y_min != null ? cfg.y_min : '')}">
+        </div>
+        <div class="form-item">
+          <label>Y 最大</label>
+          <input type="text"
+                 class="form-control chart-ymax"
+                 placeholder="可选"
+                 value="${escapeHtml(cfg.y_max != null ? cfg.y_max : '')}">
+        </div>
+        <div class="form-item">
+          <label>Y 步进</label>
+          <input type="text"
+                 class="form-control chart-ystep"
+                 placeholder="可选"
+                 value="${escapeHtml(cfg.y_step != null ? cfg.y_step : '')}">
+        </div>
+        <div class="form-item">
+          <label>上预警线</label>
+          <input type="text"
+                 class="form-control chart-upper"
+                 placeholder="可选"
+                 value="${escapeHtml(cfg.upper != null ? cfg.upper : '')}">
+        </div>
+        <div class="form-item">
+          <label>下预警线</label>
+          <input type="text"
+                 class="form-control chart-lower"
+                 placeholder="可选"
+                 value="${escapeHtml(cfg.lower != null ? cfg.lower : '')}">
+        </div>
+        <div class="form-item">
+          <label>Y 轴数据类型</label>
+          <select class="form-select chart-ytype">
+            <option value="integer" ${ (cfg.y_type || cfg.yType) === 'integer' ? 'selected' : '' }>整数</option>
+            <option value="decimal" ${ (cfg.y_type || cfg.yType) === 'decimal' ? 'selected' : '' }>小数</option>
+            <option value="percent" ${ (cfg.y_type || cfg.yType) === 'percent' ? 'selected' : '' }>百分数</option>
+          </select>
+        </div>
+      </div>
+    `;
+
+    setupCard(wrapper);
+    return wrapper;
+  }
+
+  if (addBtn && listEl) {
+    addBtn.addEventListener('click', function () {
+      const newCard = createCard({});
+      listEl.appendChild(newCard);
+    });
+  }
+
+    if (listEl) {
+      listEl.querySelectorAll('.chart-card').forEach(setupCard);
+
+      // 事件代理：仅处理折叠/展开
+      listEl.addEventListener('click', function (e) {
+        const toggle = e.target.closest('.chart-toggle');
+        if (toggle) {
+          e.preventDefault();
+          const card = toggle.closest('.chart-card');
+          if (card) card.classList.toggle('collapsed');
+          return;
+        }
+      });
+
+      // 保存按钮：收集当前卡片的所有字段（包含 y_type）并一次性提交
+      const saveBtnLocal = document.getElementById('saveChartsPageBtn');
+      const val = (card, sel) => (card.querySelector(sel)?.value || '').trim();
+      if (saveBtnLocal) {
+        saveBtnLocal.addEventListener('click', function () {
+          const configs = [];
+          listEl.querySelectorAll('.chart-card').forEach((card) => {
+            const cidAttr = card.dataset.cfgId;
+            const cid = cidAttr ? parseInt(cidAttr, 10) : null;
+            const title = val(card, '.chart-title');
+            const ycol = val(card, '.chart-ycol');
+            if (!title || !ycol) return;
+
+            configs.push({
+              id: cid,
+              name: title,
+              y_key: ycol,
+              chartType: card.querySelector('.chart-type')?.value || 'line',
+              y_type: card.querySelector('.chart-ytype')?.value || null,
+              y_min: val(card, '.chart-ymin'),
+              y_max: val(card, '.chart-ymax'),
+              y_step: val(card, '.chart-ystep'),
+              upper: val(card, '.chart-upper'),
+              lower: val(card, '.chart-lower'),
+            });
+          });
+
+          fetch(`/machine/api/${mk}/charts/save`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sheet_id: {{ sheet_id }}, charts: configs }),
+          })
+            .then((r) => r.json())
+            .then((j) => {
+              if (j && j.status === 'ok') {
+               window.location = '{{ url_for(page_endpoint, sheet_id=sheet_id) }}';
+              } else {
+                alert((j && j.msg) || '保存失败');
+              }
+            })
+            .catch((err) => {
+              console.error(err);
+              alert('保存失败');
+            });
+        });
+      }
+    }
+});
+</script>
+
+{% endblock %}

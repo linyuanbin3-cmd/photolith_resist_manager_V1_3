@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>光刻管理系统</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+  <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/datatables/dataTables.bootstrap5.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+  {% block head_extra %}{% endblock %}
+
+  <style>
+    .modal {
+      z-index: 3000 !important;
+    }
+    .modal-backdrop {
+      z-index: 2990 !important;
+    }
+    .modal-dialog {
+      pointer-events: auto !important;
+    }
+  </style>
+</head>
+<body>
+<nav class="app-top-nav">
+  <div class="app-top-nav__inner">
+    <div class="app-top-nav__left">
+      <a class="app-top-nav__brand" href="{{ url_for('main.home') }}">光刻管理系统</a>
+    </div>
+    <div class="app-top-nav__center">
+      <a class="app-top-nav__link {% if request.path == '/home' %}active{% endif %}" href="{{ url_for('main.home') }}">首页</a>
+      <a class="app-top-nav__link {% if request.path.startswith('/resist') %}active{% endif %}" href="{{ url_for('resist.resist_page') }}">光刻胶库</a>
+      <a class="app-top-nav__link {% if request.path.startswith('/chemical') %}active{% endif %}" href="/chemical">化学品库</a>
+      <a class="app-top-nav__link {% if request.path.startswith('/machine') %}active{% endif %}" href="{{ url_for('machine.baseline_index') }}">机台Baseline</a>
+      <a class="app-top-nav__link {% if request.path.startswith('/projects') %}active{% endif %}" href="{{ url_for('main.projects') }}">产线项目</a>
+      <a class="app-top-nav__link {% if request.path.startswith('/maintain') %}active{% endif %}" href="{{ url_for('main.maintain') }}">数据维护</a>
+    </div>
+    <div class="app-top-nav__right">
+      <span class="app-top-nav__meta">v1 · 实验室资产管理</span>
+    </div>
+  </div>
+</nav>
+
+<main class="app-main">
+  <div class="app-main__inner">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for cat,msg in messages %}
+          <div class="alert alert-{{cat}}">{{msg}}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </div>
+</main>
+
+<script src="{{ url_for('static', filename='vendor/jquery/jquery-3.7.1.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/datatables/jquery.dataTables.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/datatables/dataTables.bootstrap5.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/axios/axios.min.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

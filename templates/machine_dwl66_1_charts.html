@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .mla-chart-config-table th {
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  .mla-chart-config-table td {
+    font-size: 13px;
+  }
+</style>
+
+<div class="container-fluid py-3">
+  <!-- 顶部标题 -->
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h5 class="mb-1">DWL66-1 Baseline – 表配置</h5>
+      <div class="text-muted small">
+        在这里可以配置 DWL66-1 图表（标题、Y 轴列标识、范围、预警线等）。
+      </div>
+    </div>
+    <div>
+      <a href="{{ url_for('machine.dwl66_1_page') }}" class="btn btn-outline-secondary">
+        返回 DWL66-1 表格
+      </a>
+    </div>
+  </div>
+
+  <!-- 新增图表 -->
+  <div class="card mb-3">
+    <div class="card-body">
+      <h6 class="mb-3">新增图表</h6>
+      <form method="post"
+            action="{{ url_for('machine.dwl66_1_chart_add') }}"
+            class="row g-3 align-items-end">
+        <input type="hidden" name="sheet_id" value="{{ sheet.id }}">
+
+        <div class="col-md-3">
+          <label class="form-label">图表标题</label>
+          <input type="text" name="name" class="form-control"
+                 placeholder="例如：标准差趋势">
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label">Y 轴列标识 (key)</label>
+          <input type="text" name="y_key" class="form-control"
+                 placeholder="例如 intensity1 或 STD">
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label">Y 轴名称（显示）</label>
+          <input type="text" name="y_label" class="form-control"
+                 placeholder="例如 intensity_1 / 标准差">
+        </div>
+
+        <div class="col-md-3 text-end">
+          <button type="submit" class="btn btn-primary mt-4">
+            添加
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 现有图表 -->
+  <div class="card">
+    <div class="card-body">
+      <h6 class="mb-3">现有图表</h6>
+
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mla-chart-config-table">
+          <thead class="table-light small">
+            <tr>
+              <th style="width: 60px;">顺序</th>
+              <th style="min-width: 160px;">图表标题</th>
+              <th style="min-width: 140px;">
+                Y 轴列标识<br><span class="text-muted small">(key)</span>
+              </th>
+              <th style="min-width: 140px;">
+                Y 轴名称<br><span class="text-muted small">(显示)</span>
+              </th>
+              <th style="min-width: 200px;">
+                Y 轴范围<br><span class="text-muted small">(min ~ max)</span>
+              </th>
+              <th style="min-width: 120px;">Y 轴步进</th>
+              <th style="min-width: 180px;">
+                预警线<br><span class="text-muted small">(上 / 下)</span>
+              </th>
+              <th style="width: 120px;">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for cfg in chart_configs %}
+            <tr>
+              <form method="post"
+                    action="{{ url_for('machine.dwl66_1_chart_update', config_id=cfg.id) }}">
+                <td>
+                  <input type="number" name="order_index"
+                        class="form-control form-control-sm"
+                        value="{{ cfg.order_index or 0 }}">
+                </td>
+                <td>
+                  <input type="text" name="name"
+                        class="form-control form-control-sm"
+                        value="{{ cfg.name }}">
+                </td>
+                <td>
+                  <input type="text" name="y_key"
+                        class="form-control form-control-sm"
+                        value="{{ cfg.y_key }}">
+                </td>
+                <td>
+                  <input type="text" name="y_label"
+                        class="form-control form-control-sm"
+                        value="{{ cfg.y_label or '' }}">
+                </td>
+                <td>
+                  <div class="row g-1">
+                    <div class="col">
+                      <input type="number" step="0.01" name="y_min"
+                            class="form-control form-control-sm"
+                            placeholder="min"
+                            value="{{ cfg.y_min if cfg.y_min is not none else '' }}">
+                    </div>
+                    <div class="col">
+                      <input type="number" step="0.01" name="y_max"
+                            class="form-control form-control-sm"
+                            placeholder="max"
+                            value="{{ cfg.y_max if cfg.y_max is not none else '' }}">
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <input type="number" step="0.01" name="y_step"
+                        class="form-control form-control-sm"
+                        placeholder="步进"
+                        value="{{ cfg.y_step if cfg.y_step is not none else '' }}">
+                </td>
+                <td>
+                  <div class="row g-1">
+                    <div class="col">
+                      <input type="number" step="0.01" name="upper"
+                            class="form-control form-control-sm"
+                            placeholder="上限"
+                            value="{{ cfg.upper if cfg.upper is not none else '' }}">
+                    </div>
+                    <div class="col">
+                      <input type="number" step="0.01" name="lower"
+                            class="form-control form-control-sm"
+                            placeholder="下限"
+                            value="{{ cfg.lower if cfg.lower is not none else '' }}">
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm">
+                      保存
+                    </button>
+                    <form method="post"
+                          action="{{ url_for('machine.dwl66_1_chart_delete', config_id=cfg.id) }}"
+                          onsubmit="return confirm('确定要删除这条图表配置吗？');">
+                      <button type="submit" class="btn btn-outline-danger btn-sm">
+                        删除
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </form>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="8" class="text-center text-muted py-3">
+                暂无图表配置，请先在上方新增。
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

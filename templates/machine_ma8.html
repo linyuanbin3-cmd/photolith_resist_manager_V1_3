@@ -1,0 +1,815 @@
+{% extends "base.html" %}
+{% block content %}
+
+<link rel="stylesheet" href="{{ url_for('static', filename='fonts/inter/inter.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='icons/bootstrap-icons.css') }}">
+
+<style>
+  :root {
+    --page-bg: #f5f6f8;
+    --card-bg: #ffffff;
+  }
+
+  body {
+    background: var(--page-bg) !important;
+  }
+
+  .mla-page-title {
+    font-size: 20px;
+    font-weight: 600;
+  }
+
+  .mla-page-subtitle {
+    font-size: 13px;
+    color: #6b7280;
+  }
+
+  .mla-card {
+    border-radius: 16px;
+    background: var(--card-bg);
+  }
+</style>
+
+<div class="container-fluid py-3">
+  <!-- 顶部标题栏 -->
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <div class="mla-page-title">{{ sheet.name }} – 灵活表格</div>
+      <div class="mla-page-subtitle">
+        列可以根据配置扩展，图表 Y 轴通过列标识 (key) 自定义。
+      </div>
+    </div>
+    {% from 'machine_baseline/_macros.html' import top_buttons %}
+    <div class="d-flex gap-2">
+      {{ top_buttons('ma8', 'ma8_export', 'ma8_import', 'ma8_page') }}
+      <button type="button" class="btn btn-outline-danger" id="btnBulkDelete">
+        删除选中
+      </button>
+    </div>
+
+  </div>
+
+  {% if chart_configs %}
+  <!-- 图表区域：放在页面最上方 -->
+  <div class="mb-3">
+    {% for cfg in chart_configs %}
+    <div class="card mla-card shadow-sm mb-3">
+      <div class="card-header d-flex justify-content-between align-items-center py-2 px-3">
+        <span class="fw-semibold">{{ cfg.name }}</span>
+        <small class="text-muted">Y 轴列标识：{{ cfg.y_key }}</small>
+      </div>
+      <div class="card-body py-2 px-3">
+        <div id="mlaChart_{{ cfg.id }}" style="height:400px;"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- 表格区域 -->
+    <div class="card mla-card shadow-sm">
+    <div class="card-body p-0">
+      <div class="p-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="d-flex gap-2">
+          <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('machine.ma8_export') }}">导出</a>
+          <form method="post" action="{{ url_for('machine.ma8_import') }}" enctype="multipart/form-data" class="d-inline">
+            <label class="btn btn-outline-secondary btn-sm mb-0">导入<input type="file" name="file" accept=".csv" hidden onchange="this.form.submit()"></label>
+          </form>
+        </div>
+
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-outline-danger btn-sm" id="btnBulkDelete">删除选中</button>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle">
+          <thead class="table-light">
+            <tr>
+              <th class="text-center" style="width:40px;">
+                <input type="checkbox" id="checkAll">
+              </th>
+              <th class="text-center" style="width:50px;">#</th>
+              {% for col in columns %}
+              <th>{{ col.title }}</th>
+              {% endfor %}
+              <th class="text-center" style="width:70px;">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if rows %}
+              {% for row in rows %}
+                {% set row_cells = cell_map.get(row.id, {}) %}
+                {# 先把这一行的值整理成一个字典，用于 JS 回填编辑弹窗 #}
+                {% set row_ns = namespace(values={}) %}
+                {% for col in columns %}
+                  {% set cell = row_cells.get(col.id) %}
+                  {% if cell %}
+                    {% if col.data_type == "date" %}
+                      {% if cell.value_date %}
+                        {% set v = cell.value_date.strftime("%Y-%m-%d") %}
+                      {% else %}
+                        {% set v = cell.raw or "" %}
+                      {% endif %}
+                    {% elif col.data_type in ["number", "percent"] %}
+                      {% if cell.value_num is not none %}
+                        {% set v = "%.2f"|format(cell.value_num) %}
+                      {% else %}
+                        {% set v = cell.raw or "" %}
+                      {% endif %}
+                    {% else %}
+                      {% set v = cell.value_str or cell.raw or "" %}
+                    {% endif %}
+                    {% set _ = row_ns.values.update({("col_" ~ col.id): v}) %}
+                  {% endif %}
+                {% endfor %}
+
+                <tr data-row-id="{{ row.id }}"
+                    data-row-values='{{ row_ns.values|tojson }}'>
+                  <td class="text-center">
+                    <input type="checkbox"
+                          class="form-check-input record-check"
+                          value="{{ row.id }}">
+                  </td>
+                  <td class="text-center">{{ loop.index }}</td>
+
+                  {% for col in columns %}
+                    {% set cell = row_cells.get(col.id) %}
+                    <td>
+                      {% if cell %}
+                        {% if col.data_type == "number" %}
+                          {{ "%.2f"|format(cell.value_num) if cell.value_num is not none else (cell.raw or "") }}
+                        {% elif col.data_type == "date" %}
+                          {% if cell.value_date %}
+                            {{ cell.value_date.strftime("%Y-%m-%d") }}
+                          {% else %}
+                            {{ cell.raw or "" }}
+                          {% endif %}
+                        {% elif col.data_type == "percent" %}
+                          {% if cell.value_num is not none %}
+                            {{ "%.2f"|format(cell.value_num) }}%
+                          {% else %}
+                            {{ cell.raw or "" }}
+                          {% endif %}
+                        {% else %}
+                          {{ cell.value_str or cell.raw or "" }}
+                        {% endif %}
+                      {% else %}
+                        {{ "" }}
+                      {% endif %}
+                    </td>
+                  {% endfor %}
+
+                  <td class="text-center">
+                    <button type="button"
+                            class="btn btn-link btn-sm p-0 js-edit-row"
+                            data-row-id="{{ row.id }}"
+                            data-row-values='{{ row_ns.values|tojson }}'>
+                      编辑
+                    </button>
+                  </td>
+                </tr>
+              {% endfor %}
+
+            {% else %}
+              <tr>
+                <td colspan="{{ columns|length + 3 }}" class="text-center text-muted py-4">
+                  暂无记录，请先点击右上角「新增记录」。
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+
+        </table>
+      </div>
+      {% if pagination %}
+      <nav aria-label="Page navigation" class="mt-2">
+        <ul class="pagination pagination-sm justify-content-center mb-0">
+          <!-- 上一页 -->
+          <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+            <a class="page-link"
+               href="{% if pagination.has_prev %}{{ url_for('machine.ma8_page',
+                                                          page=pagination.prev_num) }}{% else %}#{% endif %}">
+              上一页
+            </a>
+          </li>
+
+          <!-- 中间页码 -->
+          {% for p in range(1, pagination.pages + 1) %}
+          <li class="page-item {% if p == pagination.page %}active{% endif %}">
+            <a class="page-link"
+               href="{{ url_for('machine.ma8_page', page=p) }}">
+              {{ p }}
+            </a>
+          </li>
+          {% endfor %}
+
+          <!-- 下一页 -->
+          <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+            <a class="page-link"
+               href="{% if pagination.has_next %}{{ url_for('machine.ma8_page',
+                                                          page=pagination.next_num) }}{% else %}#{% endif %}">
+              下一页
+            </a>
+          </li>
+        </ul>
+      </nav>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<form id="bulkDeleteForm" method="post"
+      action="{{ url_for('machine.ma8_delete') }}">
+  <input type="hidden" name="ids" id="bulkDeleteIds">
+</form>
+
+<!-- 新增记录 Modal -->
+<div class="modal fade" id="addRowModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <form class="modal-content" method="post" action="{{ url_for('machine.ma8_add_row') }}">
+      <div class="modal-header">
+        <h5 class="modal-title">新增 MA8 Baseline 记录</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" name="sheet_id" value="{{ sheet.id }}">
+        <div class="row g-3">
+          {% for col in columns %}
+            {% if not col.is_readonly %}
+              <div class="col-md-6">
+                <label class="form-label">{{ col.title }}</label>
+
+                {% if col.data_type == "date" %}
+                  {# 日期：使用原生 date 控件，点击弹出小日历 #}
+                  <input
+                    type="date"
+                    class="form-control"
+                    name="col_{{ col.id }}"
+                  >
+
+                {% elif col.data_type == "number" %}
+                  {# 数字：用 number 类型 #}
+                  <input
+                    type="number"
+                    step="0.01"
+                    class="form-control"
+                    name="col_{{ col.id }}"
+                    placeholder="数字"
+                  >
+
+                {% elif col.data_type == "percent" %}
+                  {# 百分数：也是数字，只是提示用百分比 #}
+                  <div class="input-group">
+                    <input
+                      type="number"
+                      step="0.01"
+                      class="form-control"
+                      name="col_{{ col.id }}"
+                      placeholder="百分数，例如 1.23 表示 1.23%"
+                    >
+                    <span class="input-group-text">%</span>
+                  </div>
+
+                {% else %}
+                  {# 其它当作文本 #}
+                  <input
+                    type="text"
+                    class="form-control"
+                    name="col_{{ col.id }}"
+                    placeholder="文本"
+                  >
+                {% endif %}
+
+
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">取消</button>
+        <button type="submit" class="btn btn-primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 编辑记录 Modal -->
+<div class="modal fade" id="editRowModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <form class="modal-content"
+          id="editRowForm"
+          method="post"
+          data-update-url-template="{{ url_for('machine.ma8_update_row', row_id=0) }}">
+      <div class="modal-header">
+        <h5 class="modal-title">编辑 MA8 Baseline 记录</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body">
+        <div class="row g-3">
+          {% for col in columns %}
+            {% if not col.is_readonly %}
+              <div class="col-md-6">
+                <label class="form-label">{{ col.title }}</label>
+
+                {% if col.data_type == "date" %}
+                  <input
+                    type="date"
+                    class="form-control"
+                    name="col_{{ col.id }}"
+                  >
+
+                {% elif col.data_type == "number" %}
+                  <input
+                    type="number"
+                    step="0.01"
+                    class="form-control"
+                    name="col_{{ col.id }}"
+                    placeholder="数字"
+                  >
+
+                {% elif col.data_type == "percent" %}
+                  <div class="input-group">
+                    <input
+                      type="number"
+                      step="0.01"
+                      class="form-control"
+                      name="col_{{ col.id }}"
+                      placeholder="百分比"
+                    >
+                    <span class="input-group-text">%</span>
+                  </div>
+
+                {% else %}
+                  <input
+                    type="text"
+                    class="form-control"
+                    name="col_{{ col.id }}"
+                  >
+                {% endif %}
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">取消</button>
+        <button type="submit" class="btn btn-primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 图表备注编辑 Modal -->
+<div class="modal fade" id="mlaRemarkModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form class="modal-content" id="mlaRemarkForm">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          编辑备注
+          <small class="text-muted ms-2" id="mlaRemarkSeriesTitle"></small>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="mlaRemarkRowId">
+
+        <div class="mb-2">
+          <label class="form-label">日期</label>
+          <input type="text" class="form-control" id="mlaRemarkDate" disabled>
+        </div>
+
+        <div class="mb-2">
+          <label class="form-label">当前值</label>
+          <input type="text" class="form-control" id="mlaRemarkValue" disabled>
+        </div>
+
+        <div class="mb-2">
+          <label class="form-label">备注</label>
+          <textarea class="form-control" id="mlaRemarkText"
+                    rows="3"
+                    placeholder="请输入备注…"></textarea>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">取消</button>
+        <button type="submit" class="btn btn-primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='vendor/echarts.min.js') }}"></script>
+<script>
+  const mlaRows = {{ chart_rows|tojson|safe }};
+  const mlaChartConfigs = {{ chart_config_data|tojson|safe }};
+
+  // ========= 工具：根据总点数构造 dataZoom，默认展示最近 15 条 =========
+  function buildDataZoom(totalPoints, visibleCount = 15, bottom = 24) {
+    if (!totalPoints || totalPoints <= 0) {
+      return [
+        { type: "inside", start: 0, end: 100 },
+        { type: "slider", start: 0, end: 100, height: 18, bottom: bottom },
+      ];
+    }
+
+    if (totalPoints <= visibleCount) {
+      return [
+        { type: "inside", start: 0, end: 100 },
+        { type: "slider", start: 0, end: 100, height: 18, bottom: bottom },
+      ];
+    }
+
+    const end = 100;
+    const visibleRatio = (visibleCount / totalPoints) * 100;
+    const start = Math.max(0, 100 - visibleRatio);
+
+    return [
+      { type: "inside", start, end },
+      { type: "slider", start, end, height: 18, bottom: bottom },
+    ];
+  }
+
+  // ========= 备注 Modal 相关 =========
+  let mlaRemarkModal = null;
+
+  function openRemarkModal(payload) {
+    if (!mlaRemarkModal) return;
+
+    const rowIdInput = document.getElementById("mlaRemarkRowId");
+    const dateInput = document.getElementById("mlaRemarkDate");
+    const valueInput = document.getElementById("mlaRemarkValue");
+    const remarkInput = document.getElementById("mlaRemarkText");
+    const titleSpan = document.getElementById("mlaRemarkSeriesTitle");
+
+    if (rowIdInput) rowIdInput.value = payload.rowId || "";
+    if (dateInput) dateInput.value = payload.date || "";
+    if (valueInput) {
+      const v = payload.value;
+      valueInput.value =
+        v === null || v === undefined || v === "" ? "" : String(v);
+    }
+    if (remarkInput) remarkInput.value = payload.remark || "";
+    if (titleSpan) titleSpan.textContent = payload.seriesLabel || "";
+
+    mlaRemarkModal.show();
+  }
+
+  function renderMlaCharts() {
+    if (!window.echarts) return;
+
+    const xData = mlaRows.map(r => r.date);
+    const totalPoints = xData.length;
+
+    // ==== X 轴标签：≤15 条全部显示；>15 条再稀释 ====
+    const labelInterval = totalPoints > 15
+      ? Math.ceil(totalPoints / 15)
+      : 0;
+    const labelRotate = totalPoints > 10 ? 45 : 30;
+
+    mlaChartConfigs.forEach(cfg => {
+      const dom = document.getElementById("mlaChart_" + cfg.id);
+      if (!dom) return;
+
+      const chart = echarts.init(dom);
+
+      const yData = mlaRows.map(r => {
+        const v = r[cfg.y_key];
+        return v != null ? Number(v.toFixed(2)) : null;
+      });
+
+      // 是否百分比：优先看后端 y_type，其次 key 里包含 std
+      const isPercent =
+        (cfg.y_type && cfg.y_type.toLowerCase() === "percent") ||
+        (cfg.y_key || "").toLowerCase().includes("std");
+
+      const remarks = mlaRows.map(r => r.remark || "");
+      const remarkPoints = [];
+
+      yData.forEach((val, idx) => {
+        const remark = remarks[idx];
+        const row = mlaRows[idx];
+        if (val == null || !remark || !row) return;
+
+        remarkPoints.push({
+          value: [xData[idx], val],
+          remark: remark,
+          row_id: row.row_id,
+        });
+      });
+
+      const series = [
+        {
+          name: cfg.y_label || cfg.name,
+          type: "line",
+          smooth: true,
+          symbol: "circle",
+          showSymbol: true,
+          data: yData,
+        },
+      ];
+
+      const upper = cfg.upper;
+      const lower = cfg.lower;
+
+      if (upper !== null && upper !== undefined) {
+        series.push({
+          name: "上限",
+          type: "line",
+          symbol: "none",
+          lineStyle: { type: "dashed" },
+          data: xData.map(() => upper),
+        });
+      }
+
+      if (lower !== null && lower !== undefined) {
+        series.push({
+          name: "下限",
+          type: "line",
+          symbol: "none",
+          lineStyle: { type: "dashed" },
+          data: xData.map(() => lower),
+        });
+      }
+
+      // 有备注的点用 pin 标出来
+      if (remarkPoints.length) {
+        series.push({
+          name: "备注",
+          type: "scatter",
+          symbol: "pin",
+          symbolSize: 22,
+          // 往上挪一点，避免压在线上
+          symbolOffset: [0, -15],
+          data: remarkPoints,
+        });
+      }
+      const yAxisOpts = {
+        type: "value",
+        axisLabel: {
+          formatter: (value) => {
+            if (value == null || value === "") return "";
+            const v = Number(value);
+            if (Number.isNaN(v)) return "";
+            return isPercent ? v.toFixed(2) + "%" : v.toFixed(2);
+          },
+        },
+      };
+      if (cfg.y_min !== null && cfg.y_min !== undefined) yAxisOpts.min = cfg.y_min;
+      if (cfg.y_max !== null && cfg.y_max !== undefined) yAxisOpts.max = cfg.y_max;
+      if (cfg.y_step !== null && cfg.y_step !== undefined) yAxisOpts.interval = cfg.y_step;
+
+      chart.setOption({
+        tooltip: {
+          trigger: "axis",
+          formatter: function (params) {
+            if (!params || !params.length) return "";
+
+            // 第一行：x 轴（日期）
+            const first = params[0];
+            const xLabel =
+              first.axisValueLabel ||
+              (Array.isArray(first.value) ? first.value[0] : first.name) ||
+              "";
+
+            // 只从“备注”系列里拿 remark 文本
+            let remarkText = "";
+            params.forEach(function (p) {
+              if (p.seriesName === "备注" && p.data && p.data.remark) {
+                remarkText = p.data.remark;
+              }
+            });
+
+            // 只返回 日期 + 备注
+            if (xLabel && remarkText) {
+              return xLabel + "<br/>备注：" + remarkText;
+            } else if (xLabel) {
+              // 没有备注时，只显示日期
+              return xLabel;
+            } else if (remarkText) {
+              // 理论上很少发生：没有轴标签但有备注
+              return "备注：" + remarkText;
+            }
+            return "";
+          },
+        },
+
+        legend: { top: 0 },
+        // 关键：给图留一点底部空间，避免和滑块挤在一起
+        grid: {
+          left: 50,
+          right: 20,
+          top: 40,
+          bottom: 100,   // 原来如果是默认值，可以适当加大
+        },
+
+        xAxis: {
+          type: "category",
+          data: xData,
+          axisLabel: {
+            interval: labelInterval,
+            rotate: labelRotate,
+          },
+        },
+        yAxis: yAxisOpts,
+
+        // 关键：用上你写的 buildDataZoom，bottom 就会生效
+        dataZoom: buildDataZoom(totalPoints, 15, 30),
+
+        series: series,
+      });
+
+
+      // 点击数据点 / pin，打开备注编辑弹窗
+      chart.on("click", function (params) {
+        if (params.componentType !== "series") return;
+
+        let rowIndex = null;
+        let value = null;
+
+        if (params.seriesType === "line") {
+          // 折线图上的点
+          rowIndex = params.dataIndex;
+          value = params.data;
+        } else if (params.seriesType === "scatter" && params.seriesName === "备注") {
+          // pin 点
+          const data = params.data || {};
+          const rowId = data.row_id;
+          if (rowId) {
+            rowIndex = mlaRows.findIndex(r => r.row_id === rowId);
+          }
+          value = data.value && data.value[1];
+        }
+
+        if (rowIndex == null || rowIndex < 0) return;
+        const row = mlaRows[rowIndex];
+        if (!row) return;
+
+        openRemarkModal({
+          rowId: row.row_id,
+          date: row.date,
+          value: value,
+          remark: row.remark || "",
+          seriesLabel: cfg.y_label || cfg.name,
+        });
+      });
+
+      window.addEventListener("resize", () => chart.resize());
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    // ========= 1. 全选 =========
+    const checkAll = document.getElementById("checkAll");
+    if (checkAll) {
+      checkAll.addEventListener("change", function () {
+        const checked = this.checked;
+        document.querySelectorAll(".record-check").forEach(cb => {
+          cb.checked = checked;
+        });
+      });
+    }
+
+    // ========= 2. 批量删除 =========
+    const bulkDeleteBtn = document.getElementById("btnBulkDelete");
+    if (bulkDeleteBtn) {
+      bulkDeleteBtn.addEventListener("click", function () {
+        const ids = Array.from(
+          document.querySelectorAll(".record-check:checked")
+        ).map(cb => cb.value);
+
+        if (!ids.length) {
+          alert("请先勾选要删除的记录。");
+          return;
+        }
+
+        if (!confirm(`确定要删除选中的 ${ids.length} 条记录吗？`)) {
+          return;
+        }
+
+        const idsInput = document.getElementById("bulkDeleteIds");
+        const form = document.getElementById("bulkDeleteForm");
+        if (!idsInput || !form) {
+          alert("删除表单不存在，请检查模板。");
+          return;
+        }
+
+        idsInput.value = ids.join(",");
+        form.submit();
+      });
+    }
+
+    // ========= 3. 编辑记录 Modal =========
+    let editRowModal = null;
+    const editModalEl = document.getElementById("editRowModal");
+    if (editModalEl && window.bootstrap) {
+      editRowModal = new bootstrap.Modal(editModalEl);
+    }
+
+    const editForm = document.getElementById("editRowForm");
+    const editUrlTpl = editForm ? editForm.dataset.updateUrlTemplate : null;
+
+    // 给每一行的“编辑”按钮绑定点击事件
+    document.querySelectorAll(".js-edit-row").forEach(btn => {
+      btn.addEventListener("click", function () {
+        const rowId = this.getAttribute("data-row-id");
+        const rowValuesStr = this.getAttribute("data-row-values") || "{}";
+
+        let rowValues = {};
+        try {
+          rowValues = JSON.parse(rowValuesStr);
+        } catch (e) {
+          console.error("解析行数据失败:", e);
+        }
+
+        if (editForm && editUrlTpl && rowId) {
+          // /baseline/mla150/update/0  ->  /baseline/mla150/update/123
+          editForm.action = editUrlTpl.replace(/0$/, rowId);
+        }
+
+        // 先清空表单中的所有 col_* 字段
+        if (editForm) {
+          Array.from(editForm.elements).forEach(el => {
+            if (el.name && el.name.startsWith("col_")) {
+              el.value = "";
+            }
+          });
+        }
+
+        // 再用当前行的数据回填
+        Object.entries(rowValues).forEach(([key, value]) => {
+          if (!editForm) return;
+          const input = editForm.querySelector(`[name="${key}"]`);
+          if (input) {
+            input.value = value == null ? "" : value;
+          }
+        });
+
+        if (editRowModal) {
+          editRowModal.show();
+        }
+      });
+    });
+
+    // ========= 4. 备注 Modal（你原来的代码） =========
+    const modalEl = document.getElementById("mlaRemarkModal");
+    if (modalEl && window.bootstrap) {
+      mlaRemarkModal = new bootstrap.Modal(modalEl);
+    }
+
+    const form = document.getElementById("mlaRemarkForm");
+    if (form) {
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const rowId = document.getElementById("mlaRemarkRowId").value;
+        const remark = document.getElementById("mlaRemarkText").value || "";
+
+        if (!rowId) {
+          alert("缺少行 ID，无法保存备注。");
+          return;
+        }
+
+        fetch("{{ url_for('machine.ma8_update_remark') }}", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+            "X-Requested-With": "XMLHttpRequest",
+          },
+          body: new URLSearchParams({
+            row_id: rowId,
+            remark: remark,
+          }),
+        })
+          .then(res => res.json())
+          .then(data => {
+            if (!data || !data.ok) {
+              alert((data && data.msg) || "保存失败，请稍后再试。");
+              return;
+            }
+            mlaRemarkModal.hide();
+            // 重新加载刷新图表和表格
+            window.location.reload();
+          })
+          .catch(() => {
+            alert("保存备注时出现异常，请稍后再试。");
+          });
+      });
+    }
+
+    // 渲染图表（原来的调用）
+    renderMlaCharts();
+  });
+
+</script>
+
+
+{% endblock %}
+
+{% from 'machine_baseline/_macros.html' import columns_modal, charts_modal %}
+
+{{ columns_modal('ma8', 'ma8', sheet.id, columns) }}
+{{ charts_modal('ma8', 'ma8', sheet.id, chart_config_data) }}

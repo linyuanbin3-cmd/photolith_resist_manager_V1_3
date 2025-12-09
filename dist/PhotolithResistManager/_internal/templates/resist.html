@@ -1,0 +1,379 @@
+{% extends "base.html" %}
+{% block content %}
+<!-- 图表模块：放在页面内容最顶部 -->
+<div class="card shadow-sm my-4 border-0" style="border-radius: 12px;">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 class="mb-0 fw-bold text-dark">型号耗用统计</h5>
+      <select id="modelSelect" class="form-select w-auto shadow-sm"></select>
+    </div>
+    <div id="usageChart" style="width:100%;height:360px;border-radius:10px;background:#fafafa;"></div>
+  </div>
+</div>
+
+<h3 class="fw-bold mb-3">光刻胶管理</h3>
+
+<h5 class="fw-bold mb-2">型号库存统计</h5>
+<div class="table-responsive shadow-sm border rounded p-2 bg-white mb-3">
+  <table id="typeTable" class="table table-hover align-middle table-sm mb-0">
+    <thead class="table-light">
+      <tr>
+        <th>型号</th>
+        <th>未出库数量</th>
+        <th>平均耗用时间（近3瓶）</th>
+        <th>耗尽日期</th>
+      </tr>
+    </thead>
+    <tbody id="typeTableBody">
+      {% for t in stats_by_type %}
+      <tr class="{% if t.not_out == 0 %}table-danger{% endif %}">
+        <td class="fw-bold">{{ t.name }}</td>
+        <td>{{ t.not_out }}</td>
+        <td>{% if t.avg_days != '-' %}{{ t.avg_days }} 天{% else %}-{% endif %}</td>
+        <td>{{ t.deplete_date }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="d-flex gap-2 align-items-center mb-3">
+  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#inModal">入库</button>
+  <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#outModal">出库</button>
+  <button id="resistExportCsv" class="btn btn-outline-primary">导出 CSV</button>
+  <button id="importCsv" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#importModal">导入 CSV</button>
+  <button id="refreshStats" class="btn btn-outline-secondary ms-2">刷新统计</button>
+
+  <form class="ms-auto d-flex align-items-center gap-2" method="get" style="height: 38px;">
+    <input name="q" value="{{q}}" class="form-control form-control-sm" placeholder="搜索批次号/型号" style="max-width:240px; height:38px;">
+    <select class="form-select form-select-sm" name="status" style="max-width:150px; height:38px;">
+      <option value="all" {% if status=='all' %}selected{% endif %}>全部状态</option>
+      <option value="in" {% if status=='in' %}selected{% endif %}>未出库</option>
+      <option value="out" {% if status=='out' %}selected{% endif %}>已出库</option>
+    </select>
+    <button class="btn btn-outline-secondary btn-sm" style="height:38px; white-space:nowrap;">搜索</button>
+  </form>
+</div>
+
+
+<div class="table-responsive shadow-sm border rounded">
+  <table class="table align-middle mb-0">
+    <thead class="table-light">
+      <tr>
+        <th>批次号</th><th>型号</th><th>入库日期</th><th>保质日期</th>
+        <th>出库日期</th><th>出库人</th><th>机台</th><th>耗用时间</th><th>状态</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for b in batches %}
+      <tr>
+        <td>{{ b.batch_no }}</td>
+        <td>{{ b.model.name }}</td>
+        <td>{{ b.in_date.strftime("%Y-%m-%d") }}</td>
+        <td>{{ b.expire_date.strftime("%Y-%m-%d") if b.expire_date else "-" }}</td>
+        <td>{{ b.out_date.strftime("%Y-%m-%d") if b.out_date else "-" }}</td>
+        <td>{{ b.out_person or "-" }}</td>
+        <td>{{ b.machine or "-" }}</td>
+        <td>
+          {% if usage_days.get(b.id) is not none %}
+            {{ usage_days[b.id] }}天
+          {% else %}
+            -
+          {% endif %}
+        </td>
+        <td>
+          {% if b.out_date %}
+            <span class="badge bg-success">已出库</span>
+          {% else %}
+            <span class="badge bg-warning text-dark">未出库</span>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mt-3">
+  <div class="text-muted small">
+    共 {{ batches_page.total }} 条，每页 {{ batches_page.per_page }} 条，当前第 {{ batches_page.page }} / {{ batches_page.pages or 1 }} 页
+  </div>
+  <ul class="pagination mb-0">
+    <li class="page-item {% if not batches_page.has_prev %}disabled{% endif %}">
+      <a class="page-link" href="{{ url_for('resist_bp.resist_page', page=batches_page.prev_num, q=q, status=status) if batches_page.has_prev else '#' }}">上一页</a>
+    </li>
+    <li class="page-item {% if not batches_page.has_next %}disabled{% endif %}">
+      <a class="page-link" href="{{ url_for('resist_bp.resist_page', page=batches_page.next_num, q=q, status=status) if batches_page.has_next else '#' }}">下一页</a>
+    </li>
+  </ul>
+</div>
+
+{% include "modals/in_modal.html" %}
+{% include "modals/out_modal.html" %}
+
+<!-- 导入 CSV 模态框 -->
+<div class="modal fade" id="importModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="importForm" enctype="multipart/form-data">
+        <div class="modal-header">
+          <h5 class="modal-title">导入 CSV</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-info small mb-3">
+            <div class="fw-bold">导入模板要求</div>
+            <div>必填列：BatchNo（批次号）、Model（型号）。缺少这两列或为空会被跳过。</div>
+            <div>可选列：InDate、ExpireDate、OutDate、OutPerson、Machine、UsedDays、Status（可留空）。</div>
+            <div>日期格式支持：YYYY-MM-DD / YYYY/MM/DD / YYYYMMDD。</div>
+            <div>同型号+批次号重复的行会被跳过，请保证批次号唯一。</div>
+          </div>
+          <input type="file" name="file" accept=".csv" class="form-control" required>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="btn btn-primary">导入</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/echarts.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/chart.js') }}"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  // ========== 型号统计 DataTable ==========
+  let typeTableDt = null;
+  const typeTable = $('#typeTable');
+  const typeTableBody = document.getElementById('typeTableBody');
+
+  function initTypeTable() {
+    if (typeTableDt) return;
+    typeTableDt = typeTable.DataTable({
+      pageLength: 50,
+      lengthMenu: [5, 10, 20, 50, 100],
+      language: {
+        search: "搜索型号：",
+        lengthMenu: "每页显示 _MENU_ 条",
+        info: "显示第 _START_ 至 _END_ 条，共 _TOTAL_ 条",
+        paginate: { previous: "上一页", next: "下一页" },
+        zeroRecords: "暂无数据"
+      },
+      order: [[1, "asc"]]
+    });
+  }
+
+  // 根据后端 /resist/api/stats_by_model 刷新统计表
+  async function refreshStats() {
+    try {
+      const { data } = await axios.get('/resist/api/stats_by_model');
+
+      // 删掉原来的行
+      if (typeTableDt) {
+        typeTableDt.clear().draw();
+      }
+      if (typeTableBody) {
+        typeTableBody.innerHTML = '';
+      }
+
+      // 重新插入行
+      (data || []).forEach(row => {
+        const tr = document.createElement('tr');
+        const avgText = (row.avg_days === '-' || row.avg_days === null || row.avg_days === undefined)
+          ? '-'
+          : row.avg_days + ' 天';
+
+        tr.innerHTML = `
+          <td class="fw-bold">${row.name}</td>
+          <td>${row.not_out}</td>
+          <td>${avgText}</td>
+          <td>${row.deplete_date || '-'}</td>
+        `;
+
+        if (typeTableDt) {
+          typeTableDt.row.add(tr);
+        } else if (typeTableBody) {
+          typeTableBody.appendChild(tr);
+        }
+      });
+
+      if (typeTableDt) {
+        typeTableDt.draw(false);
+      }
+
+      // 如果你在 chart.js 里有封装函数（比如 renderUsageChart），也可以在这里调用
+      // 例如：window.renderUsageChart && window.renderUsageChart(data);
+    } catch (err) {
+      console.error('刷新型号统计失败', err);
+      alert('刷新统计失败：' + (err.response?.data?.msg || err.message || '未知错误'));
+    }
+  }
+
+  // 初始化表格并加载一次数据
+  initTypeTable();
+  refreshStats();
+  $('#refreshStats').on('click', refreshStats);
+
+  // ========== 入库表单 ==========
+  const inForm = document.getElementById('inForm');
+  if (inForm) {
+    inForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const submitBtn = inForm.querySelector('button[type="submit"]');
+      submitBtn?.setAttribute('disabled', 'disabled');
+
+      const formData = new FormData(inForm);
+      try {
+        const res = await axios.post('/resist/inbound', formData);
+        const created = res?.data?.created || [];
+        alert('入库成功' + (created.length ? '，创建批次：\n' + created.join(', ') : ''));
+        await refreshStats();
+        const modalEl = document.getElementById('inModal');
+        if (modalEl) {
+          bootstrap.Modal.getInstance(modalEl)?.hide();
+        }
+        location.reload();
+      } catch (err) {
+        alert('入库失败：' + (err.response?.data?.msg || err.message || '未知错误'));
+      } finally {
+        submitBtn?.removeAttribute('disabled');
+      }
+    });
+  }
+
+  // ========== 出库联动：型号 → 批次 ==========
+  const outForm = document.getElementById('outForm');
+  const outModelSelect = document.getElementById('out_model');
+  const outBatchSelect = document.getElementById('out_batch');
+
+  async function loadBatchesByModel(modelId) {
+    if (!outBatchSelect) return;
+    outBatchSelect.innerHTML = '<option value="">加载中...</option>';
+    if (!modelId) {
+      outBatchSelect.innerHTML = '<option value="">请选择型号</option>';
+      return;
+    }
+    try {
+      const { data } = await axios.get('/resist/api/batches_by_model/' + modelId);
+      const list = data || [];
+      if (!list.length) {
+        outBatchSelect.innerHTML = '<option value="">无可出库批次</option>';
+        return;
+      }
+      outBatchSelect.innerHTML = '';
+      list.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.id;
+        opt.textContent = item.batch_no + (item.in_date ? `（入库：${item.in_date}）` : '');
+        outBatchSelect.appendChild(opt);
+      });
+    } catch (err) {
+      console.error(err);
+      alert('获取批次列表失败：' + (err.response?.data?.msg || err.message || '未知错误'));
+    }
+  }
+
+  if (outModelSelect) {
+    outModelSelect.addEventListener('change', () => {
+      loadBatchesByModel(outModelSelect.value);
+    });
+  }
+
+  // ========== 出库表单 ==========
+  if (outForm) {
+    outForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const submitBtn = outForm.querySelector('button[type="submit"]');
+      submitBtn?.setAttribute('disabled', 'disabled');
+
+      const formData = new FormData(outForm);
+      try {
+        await axios.post('/resist/outbound', formData);
+        alert('出库登记成功');
+        await refreshStats();
+        const modalEl = document.getElementById('outModal');
+        if (modalEl) {
+          bootstrap.Modal.getInstance(modalEl)?.hide();
+        }
+        location.reload();
+      } catch (err) {
+        alert('出库失败：' + (err.response?.data?.msg || err.message || '未知错误'));
+      } finally {
+        submitBtn?.removeAttribute('disabled');
+      }
+    });
+  }
+
+  // ========== 导出 CSV ==========
+  const exportBtn = document.getElementById('resistExportCsv');
+  if (exportBtn) {
+    exportBtn.addEventListener('click', async () => {
+      try {
+        const res = await fetch('/resist/resist_export_csv');
+        if (!res.ok) {
+          throw new Error('HTTP ' + res.status);
+        }
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+
+        // 默认文件名
+        let filename = 'resist_export.csv';
+        const cd = res.headers.get('Content-Disposition');
+        if (cd && cd.includes('filename=')) {
+          // 防止编码问题，做一层 decode
+          const raw = cd.split('filename=')[1].replace(/["']/g, '');
+          try {
+            filename = decodeURIComponent(raw);
+          } catch {
+            filename = raw;
+          }
+        }
+        a.download = filename;
+        a.click();
+        window.URL.revokeObjectURL(url);
+      } catch (err) {
+        console.error(err);
+        alert('导出失败：' + (err.message || err));
+      }
+    });
+  }
+
+  // ========== 导入 CSV ==========
+  const importForm = document.getElementById('importForm');
+  if (importForm) {
+    importForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const submitBtn = importForm.querySelector('button[type="submit"]');
+      submitBtn?.setAttribute('disabled', 'disabled');
+
+      const formData = new FormData(importForm);
+      try {
+        const res = await axios.post('/resist/import_csv', formData);
+        const created = res?.data?.created || [];
+        alert(
+          res?.data?.msg ||
+          ('导入成功！' + (created.length ? '\n新增批次：\n' + created.join(', ') : ''))
+        );
+        await refreshStats();
+        const modalEl = document.getElementById('importModal');
+        if (modalEl) {
+          bootstrap.Modal.getInstance(modalEl)?.hide();
+        }
+        location.reload();
+      } catch (err) {
+        alert('导入失败：' + (err.response?.data?.msg || err.message || '未知错误'));
+      } finally {
+        submitBtn?.removeAttribute('disabled');
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,870 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<section class="columns-page">
+  <div class="page-banner">
+    <div class="banner-content">
+      <div>
+        <p class="banner-title">MLA150 Baseline · 字段配置</p>
+        <p class="banner-subtitle">
+          在这里可以新增、调优 MLA150 Baseline 表格的字段，包括类型、公式与校验等设定。
+        </p>
+      </div>
+      <div class="banner-info">
+        <div class="info-item">
+          <span class="info-label">配置说明</span>
+          <div class="info-tooltip">
+            <span class="tooltip-icon">?</span>
+            <div class="tooltip-content">
+              字段配置决定了表格中各列的显示格式、输入规则和数据计算方式
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="banner-meta">
+      <div>
+        <span class="meta-label">字段数量</span>
+        <span class="meta-value">{{ columns|length }}</span>
+      </div>
+      <div>
+        <span class="meta-label">最近更新时间</span>
+        <span class="meta-value">
+          {% if getattr(sheet, 'updated_at', None) %}
+            {{ sheet.updated_at.strftime('%Y-%m-%d %H:%M') }}
+          {% else %}
+            暂无记录
+          {% endif %}
+        </span>
+      </div>
+      <div>
+        <a class="mini-link" href="{{ url_for('machine.mla150_page') }}">返回 MLA150 表格</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div></div>
+    <a href="#add-field-card" class="primary-action">新增字段</a>
+  </div>
+
+  <section id="add-field-card" class="field-card add-field-card">
+    <div class="field-card-titlebar">
+      <h3 class="card-title">新增字段</h3>
+    </div>
+    <form method="post" action="{{ url_for('machine.mla150_column_add') }}">
+      <input type="hidden" name="sheet_id" value="{{ sheet.id }}">
+      <div class="field-card-body">
+        <div class="grid-24">
+          <div class="col-span-5">
+            <label class="field-label">列 ID（key）</label>
+            <input class="field-input" type="text" name="key" placeholder="例如 intensity6">
+          </div>
+          <div class="col-span-5">
+            <label class="field-label">列名称（显示）</label>
+            <input class="field-input" type="text" name="title" placeholder="例如 intensity_6">
+          </div>
+          <div class="col-span-4">
+            <label class="field-label">
+              数据类型
+              <span class="tooltip-icon">?</span>
+              <span class="tooltip-content">选择该字段的数据类型，影响输入验证和显示格式</span>
+            </label>
+            <select class="field-input" name="data_type">
+              <option value="number">数字</option>
+              <option value="percent">百分比</option>
+              <option value="string">文本</option>
+              <option value="date">日期</option>
+            </select>
+          </div>
+          <div class="col-span-2">
+            <label class="field-label">
+              精度
+              <span class="tooltip-icon">?</span>
+              <span class="tooltip-content">小数位数，0表示不限制小数位数</span>
+            </label>
+            <input class="field-input" type="number" name="precision" placeholder="0" min="0" max="10">
+          </div>
+          <div class="col-span-4">
+            <label class="field-label">显示格式</label>
+            <select class="field-input" name="display_format">
+              <option value="auto">自动</option>
+              <option value="number">数字</option>
+              <option value="percent">百分比</option>
+              <option value="date">日期</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-24">
+          <div class="col-span-3">
+            <label class="field-label">只读</label>
+            <div class="radio-group">
+              <label><input type="radio" name="is_readonly" value="0" checked> 否</label>
+              <label><input type="radio" name="is_readonly" value="1"> 是</label>
+            </div>
+          </div>
+          <div class="col-span-3">
+            <label class="field-label">必填</label>
+            <div class="radio-group">
+              <label><input type="radio" name="is_required" value="0" checked> 否</label>
+              <label><input type="radio" name="is_required" value="1"> 是</label>
+            </div>
+          </div>
+          <div class="col-span-18">
+            <label class="field-label">
+              公式（可选）
+              <span class="formula-hint">
+                <span class="tooltip-icon">?</span>
+                <span class="tooltip-content">支持数学函数如 AVG(), SUM(), MAX() 等，例如：AVG(intensity1,intensity2)</span>
+              </span>
+            </label>
+            <div class="formula-input-container">
+              <span class="formula-icon">fx</span>
+              <textarea class="formula-input" name="formula" placeholder="例如 AVG(intensity1,intensity2) 或 SUM(intensity1,intensity2)"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field-card-footer">
+        <button type="submit" class="btn btn-primary">添加字段</button>
+      </div>
+    </form>
+  </section>
+
+  <div class="field-list">
+    {% for col in columns %}
+    <section class="field-card">
+      <div class="field-card-titlebar">
+        <div class="drag-handle" aria-hidden="true">
+          {% for _ in range(6) %}
+          <span></span>
+          {% endfor %}
+        </div>
+        <div class="field-identity">
+          <span class="field-badge">列 #{{ loop.index }}</span>
+          <h3 class="card-title">{{ col.title }}</h3>
+          <span class="field-id">{{ col.key }}</span>
+        </div>
+      </div>
+      <form method="post" action="{{ url_for('machine.mla150_column_update', column_id=col.id) }}">
+        <div class="field-card-body">
+          <div class="grid-24">
+            <div class="col-span-5">
+              <label class="field-label">列 ID</label>
+              <input class="field-input" type="text" value="{{ col.key }}" readonly>
+            </div>
+            <div class="col-span-5">
+              <label class="field-label">列名称</label>
+              <input class="field-input" type="text" name="title" value="{{ col.title }}">
+            </div>
+            <div class="col-span-4">
+              <label class="field-label">
+                数据类型
+                <span class="tooltip-icon">?</span>
+                <span class="tooltip-content">选择该字段的数据类型，影响输入验证和显示格式</span>
+              </label>
+              <select class="field-input" name="data_type">
+                <option value="number" {% if col.data_type == 'number' %}selected{% endif %}>数字</option>
+                <option value="percent" {% if col.data_type == 'percent' %}selected{% endif %}>百分比</option>
+                <option value="string" {% if col.data_type == 'string' %}selected{% endif %}>文本</option>
+                <option value="date" {% if col.data_type == 'date' %}selected{% endif %}>日期</option>
+              </select>
+            </div>
+            <div class="col-span-2">
+              <label class="field-label">
+                精度
+                <span class="tooltip-icon">?</span>
+                <span class="tooltip-content">小数位数，0表示不限制小数位数</span>
+              </label>
+              <input class="field-input" type="number" name="precision" value="{{ getattr(col, 'precision', '') }}" min="0" max="10">
+            </div>
+            <div class="col-span-4">
+              <label class="field-label">显示格式</label>
+              <select class="field-input" name="display_format">
+                {% set display = getattr(col, 'display_format', '') %}
+                <option value="auto" {% if display == 'auto' %}selected{% endif %}>自动</option>
+                <option value="number" {% if display == 'number' %}selected{% endif %}>数字</option>
+                <option value="percent" {% if display == 'percent' %}selected{% endif %}>百分比</option>
+                <option value="date" {% if display == 'date' %}selected{% endif %}>日期</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-24">
+            <div class="col-span-3">
+              <label class="field-label">只读</label>
+              <div class="radio-group">
+                <label><input type="radio" name="is_readonly" value="0" {% if not col.is_readonly %}checked{% endif %}> 否</label>
+                <label><input type="radio" name="is_readonly" value="1" {% if col.is_readonly %}checked{% endif %}> 是</label>
+              </div>
+            </div>
+            <div class="col-span-3">
+              <label class="field-label">必填</label>
+              <div class="radio-group">
+                <label><input type="radio" name="is_required" value="0" {% if not col.is_required %}checked{% endif %}> 否</label>
+                <label><input type="radio" name="is_required" value="1" {% if col.is_required %}checked{% endif %}> 是</label>
+              </div>
+            </div>
+            <div class="col-span-18">
+              <label class="field-label">
+                公式（可选）
+                <span class="formula-hint">
+                  <span class="tooltip-icon">?</span>
+                  <span class="tooltip-content">支持数学函数如 AVG(), SUM(), MAX() 等，例如：AVG(intensity1,intensity2)</span>
+                </span>
+              </label>
+              <div class="formula-input-container">
+                <span class="formula-icon">fx</span>
+                <textarea class="formula-input" name="formula" placeholder="例如 AVG(intensity1,intensity2) 或 SUM(intensity1,intensity2)">{{ col.formula or '' }}</textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-card-footer">
+          <button type="submit" class="btn btn-primary">保存</button>
+          <button type="button"
+                  class="field-card__delete"
+                  onclick="if (confirm('确定要删除该列吗？该操作将删除该列下所有数据，且不可恢复。')) { this.closest('.field-card').querySelector('form[data-role=\\'delete\\']').submit(); }">
+            删除字段
+          </button>
+        </div>
+      </form>
+      <form method="post"
+            action="{{ url_for('machine.mla150_column_delete', column_id=col.id) }}"
+            data-role="delete"></form>
+    </section>
+    {% else %}
+    <div class="empty-state">
+      暂无列定义，可以先通过上方按钮新增字段。
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty-state">
+      暂无列定义，可以先通过上方按钮新增字段。
+    </div>
+    {% endfor %}
+    
+    <!-- 底部添加新列按钮 -->
+    {% if columns|length > 0 %}
+    <div class="add-field-bottom">
+      <a href="#add-field-card" class="add-field-btn">
+        <span class="add-icon">+</span> 添加新字段
+      </a>
+    </div>
+    {% endif %}
+  </div>
+  
+  <!-- 右下角悬浮按钮 -->
+  <div class="floating-add-btn">
+    <a href="#add-field-card" class="floating-btn" title="添加新字段">
+      <span>+</span>
+    </a>
+  </div>
+</section>
+
+<style>
+  /* 整体布局与页面基础 */
+  .columns-page {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding-bottom: 80px; /* 为悬浮按钮留出空间 */
+  }
+
+  /* 顶部Banner优化 */
+  .page-banner {
+    background: linear-gradient(135deg, rgba(91, 124, 250, 0.12), rgba(91, 124, 250, 0.04));
+    border-radius: 12px;
+    padding: 20px 28px;
+    min-height: 100px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    border: 1px solid rgba(91, 124, 250, 0.1);
+  }
+
+  .banner-content {
+    display: flex;
+    align-items: center;
+    gap: 40px;
+    flex: 1;
+  }
+
+  .banner-title {
+    font-size: 20px;
+    font-weight: 600;
+    margin: 0;
+  }
+
+  .banner-subtitle {
+    font-size: 14px;
+    font-weight: 400;
+    color: #666666;
+    margin: 4px 0 0;
+    max-width: 500px;
+  }
+
+  .banner-info {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .info-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .info-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: #444444;
+  }
+
+  .banner-meta {
+    display: flex;
+    align-items: flex-start;
+    gap: 24px;
+    font-size: 13px;
+    color: #666666;
+  }
+
+  .meta-label {
+    display: block;
+    font-weight: 500;
+    color: #444444;
+  }
+
+  .meta-value {
+    font-weight: 600;
+    color: #1A1A1A;
+  }
+
+  .mini-link {
+    font-size: 13px;
+    color: #5B7CFA;
+    text-decoration: none;
+  }
+
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .primary-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+    min-width: 120px;
+    padding: 0 20px;
+    border-radius: 6px;
+    background: #5B7CFA;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background 0.2s ease;
+  }
+
+  .primary-action:hover {
+    background: #4967e5;
+  }
+
+  /* 卡片列表区域 */
+  .field-list {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: 100%;
+  }
+
+  /* 卡片样式强化 */
+  .field-card {
+    background: #FFFFFF;
+    border-radius: 12px;
+    border: 1px solid #E5E7EB;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+  }
+
+  .field-card:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    transform: translateY(-1px);
+  }
+
+  .field-card-titlebar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+    background-color: #FAFBFC;
+    border-bottom: 1px solid #F1F3F5;
+  }
+
+  .field-identity {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+  }
+
+  .field-badge {
+    background: #5B7CFA;
+    color: white;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+
+  .card-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: #1A1A1A;
+  }
+
+  .field-id {
+    font-size: 12px;
+    color: #666;
+    background: #F5F5F5;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: monospace;
+  }
+
+  .drag-handle {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    width: 24px;
+    height: 24px;
+    cursor: grab;
+    padding: 8px;
+    border-radius: 6px;
+    transition: background 0.2s ease;
+  }
+
+  .drag-handle:hover {
+    background: #F1F3F5;
+  }
+
+  .drag-handle span {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #B7BCC6;
+    display: block;
+  }
+
+  .field-card-body {
+    padding: 20px;
+  }
+
+  .field-card-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 16px 20px;
+    background-color: #FAFBFC;
+    border-top: 1px solid #F1F3F5;
+  }
+
+  /* 添加字段卡片特殊样式 */
+  .add-field-card {
+    border: 2px dashed #5B7CFA;
+    background: rgba(91, 124, 250, 0.03);
+  }
+
+  /* Grid布局与控件 */
+  .grid-24 {
+    display: grid;
+    grid-template-columns: repeat(24, minmax(0, 1fr));
+    gap: 16px;
+    row-gap: 16px;
+  }
+
+  .col-span-2 { grid-column: span 2; }
+  .col-span-3 { grid-column: span 3; }
+  .col-span-4 { grid-column: span 4; }
+  .col-span-5 { grid-column: span 5; }
+  .col-span-6 { grid-column: span 6; }
+  .col-span-18 { grid-column: span 18; }
+  .col-span-24 { grid-column: span 24; }
+
+  .field-label {
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 6px;
+    display: block;
+    color: #333333;
+  }
+
+  /* 输入控件统一样式 */
+  .field-input,
+  .field-card select {
+    width: 100%;
+    height: 36px;
+    border-radius: 6px;
+    border: 1px solid #D9D9D9;
+    font-size: 14px;
+    padding: 0 12px;
+    outline: none;
+    transition: border 0.2s ease, box-shadow 0.2s ease;
+    background: #FFFFFF;
+  }
+
+  .field-input:focus,
+  .field-card select:focus {
+    border-color: #5B7CFA;
+    box-shadow: 0 0 0 2px rgba(91, 124, 250, 0.15);
+  }
+
+  /* 单选按钮样式 */
+  .radio-group {
+    display: flex;
+    gap: 16px;
+    font-size: 13px;
+    align-items: center;
+    margin-top: 2px;
+  }
+
+  .radio-group label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 400;
+    color: #444444;
+    cursor: pointer;
+  }
+
+  .radio-group input[type="radio"] {
+    margin: 0;
+  }
+
+  /* 公式输入框增强 */
+  .formula-input-container {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .formula-icon {
+    position: absolute;
+    left: 10px;
+    top: 10px;
+    color: #5B7CFA;
+    font-weight: bold;
+    font-size: 14px;
+    font-family: monospace;
+  }
+
+  .formula-input {
+    width: 100%;
+    min-height: 70px;
+    max-height: 120px;
+    border-radius: 6px;
+    border: 1px solid #D9D9D9;
+    font-size: 13px;
+    padding: 8px 12px 8px 30px;
+    padding-left: 30px;
+    resize: vertical;
+    font-family: monospace;
+    background: #FAFBFC;
+    transition: border 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  }
+
+  .formula-input:focus {
+    border-color: #5B7CFA;
+    box-shadow: 0 0 0 2px rgba(91, 124, 250, 0.15);
+    background: #FFFFFF;
+  }
+
+  /* Tooltip提示 */
+  .tooltip-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #E5E7EB;
+    color: #6B7280;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: help;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+
+  .field-label .tooltip-icon {
+    position: relative;
+  }
+
+  .tooltip-content {
+    display: none;
+    position: absolute;
+    z-index: 1000;
+    left: 24px;
+    top: -8px;
+    width: 220px;
+    padding: 8px 12px;
+    background: #333333;
+    color: white;
+    border-radius: 6px;
+    font-size: 12px;
+    line-height: 1.4;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  }
+
+  .tooltip-icon:hover .tooltip-content {
+    display: block;
+  }
+
+  .formula-hint {
+    position: relative;
+  }
+
+  /* 按钮样式 */
+  .btn {
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: none;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .btn-primary {
+    background: #5B7CFA;
+    color: white;
+  }
+
+  .btn-primary:hover {
+    background: #4967e5;
+  }
+
+  .field-card__delete {
+    border: 1px solid #F44336;
+    color: #F44336;
+    background: transparent;
+    border-radius: 6px;
+    padding: 6px 14px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+
+  .field-card__delete:hover {
+    background: rgba(244, 67, 54, 0.06);
+  }
+
+  /* 底部添加字段按钮 */
+  .add-field-bottom {
+    text-align: center;
+    margin-top: 12px;
+  }
+
+  .add-field-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+    padding: 0 20px;
+    border-radius: 6px;
+    border: 2px dashed #5B7CFA;
+    color: #5B7CFA;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    background: rgba(91, 124, 250, 0.03);
+  }
+
+  .add-field-btn:hover {
+    background: rgba(91, 124, 250, 0.08);
+  }
+
+  .add-icon {
+    margin-right: 6px;
+    font-size: 16px;
+  }
+
+  /* 右下角悬浮按钮 */
+  .floating-add-btn {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 100;
+  }
+
+  .floating-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #5B7CFA;
+    color: white;
+    font-size: 24px;
+    font-weight: 300;
+    text-decoration: none;
+    box-shadow: 0 4px 12px rgba(91, 124, 250, 0.4);
+    transition: all 0.2s ease;
+  }
+
+  .floating-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(91, 124, 250, 0.5);
+    background: #4967e5;
+  }
+
+  /* 空状态 */
+  .empty-state {
+    padding: 48px 24px;
+    background: #FFFFFF;
+    border-radius: 12px;
+    border: 1px dashed #E5E7EB;
+    text-align: center;
+    color: #666666;
+  }
+
+  /* 辅助类 */
+  .mb-1 {
+    margin-bottom: 4px;
+  }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // 拖拽排序功能
+  const fieldList = document.querySelector('.field-list');
+  const draggables = Array.from(document.querySelectorAll('.field-card')).filter(card => !card.classList.contains('add-field-card'));
+  
+  let draggedElement = null;
+  
+  // 为每个可拖拽元素添加事件监听
+  draggables.forEach((draggable, index) => {
+    // 为拖动句柄添加鼠标事件
+    const dragHandle = draggable.querySelector('.drag-handle');
+    
+    dragHandle.addEventListener('mousedown', function(e) {
+      // 启用拖拽
+      draggable.draggable = true;
+    });
+    
+    // 当拖拽开始时
+    draggable.addEventListener('dragstart', function(e) {
+      draggedElement = this;
+      this.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    
+    // 当拖拽结束时
+    draggable.addEventListener('dragend', function(e) {
+      this.classList.remove('dragging');
+      this.draggable = false;
+      draggedElement = null;
+    });
+    
+    // 当拖拽元素进入另一个拖拽元素时
+    draggable.addEventListener('dragover', function(e) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      
+      if (draggedElement && draggedElement !== this) {
+        // 获取所有可拖拽元素（不包括新增字段卡片）
+        const allDraggables = Array.from(document.querySelectorAll('.field-card')).filter(card => !card.classList.contains('add-field-card'));
+        
+        // 获取被拖拽元素和目标元素的索引
+        const draggedIndex = allDraggables.indexOf(draggedElement);
+        const targetIndex = allDraggables.indexOf(this);
+        
+        // 如果被拖拽元素在目标元素之前，则插入到目标元素之后
+        if (draggedIndex < targetIndex) {
+          this.parentNode.insertBefore(draggedElement, this.nextSibling);
+        } else {
+          this.parentNode.insertBefore(draggedElement, this);
+        }
+        
+        // 更新序号
+        updateFieldNumbers();
+      }
+    });
+    
+    // 添加拖动样式
+    dragHandle.addEventListener('mouseenter', function() {
+      this.style.background = '#E5E7EB';
+    });
+    
+    dragHandle.addEventListener('mouseleave', function() {
+      this.style.background = '';
+    });
+  });
+  
+  // 更新字段编号
+  function updateFieldNumbers() {
+    const allDraggables = Array.from(document.querySelectorAll('.field-card')).filter(card => !card.classList.contains('add-field-card'));
+    
+    allDraggables.forEach((card, index) => {
+      const badge = card.querySelector('.field-badge');
+      if (badge) {
+        badge.textContent = `列 #${index + 1}`;
+      }
+    });
+  }
+  
+  // 表单验证
+  const forms = document.querySelectorAll('form');
+  forms.forEach(form => {
+    form.addEventListener('submit', function(e) {
+      const inputKey = this.querySelector('input[name="key"]');
+      const inputTitle = this.querySelector('input[name="title"]');
+      
+      if (inputKey && !inputKey.value.trim()) {
+        alert('列ID不能为空！');
+        e.preventDefault();
+        return false;
+      }
+      
+      if (inputTitle && !inputTitle.value.trim()) {
+        alert('列名称不能为空！');
+        e.preventDefault();
+        return false;
+      }
+    });
+  });
+  
+  // 平滑滚动到新增字段表单
+  document.querySelectorAll('a[href="#add-field-card"]').forEach(link => {
+    link.addEventListener('click', function(e) {
+      e.preventDefault();
+      document.querySelector('#add-field-card').scrollIntoView({
+        behavior: 'smooth'
+      });
+      
+      // 聚焦到第一个输入框
+      const firstInput = document.querySelector('#add-field-card input[name="key"]');
+      if (firstInput) {
+        setTimeout(() => firstInput.focus(), 500);
+      }
+    });
+  });
+});
+</script>
+
+{% endblock %}

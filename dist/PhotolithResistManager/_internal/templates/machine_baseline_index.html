@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% block content %}
+
+<link rel="stylesheet" href="{{ url_for('static', filename='fonts/inter/inter.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='icons/bootstrap-icons.css') }}">
+
+<style>
+  :root {
+    --page-bg: #f5f6f8;
+    --card-bg: #ffffff;
+    --primary: #2563eb;
+    --primary-soft: rgba(37, 99, 235, 0.08);
+  }
+
+  body {
+    background: var(--page-bg) !important;
+  }
+
+  .baseline-page-container {
+    padding: 24px 32px 32px;
+  }
+
+  .baseline-header-card {
+    background: var(--card-bg);
+    border-radius: 16px;
+    padding: 20px 24px;
+    margin-bottom: 18px;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.04);
+  }
+
+  .baseline-header-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #111827;
+  }
+
+  .baseline-header-sub {
+    font-size: 13px;
+    color: #6b7280;
+  }
+
+  .baseline-card {
+    border-radius: 16px;
+    background: var(--card-bg);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    cursor: pointer;
+  }
+
+  .baseline-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+  }
+
+  .baseline-card-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #111827;
+  }
+
+  .baseline-card-desc {
+    font-size: 13px;
+    color: #6b7280;
+  }
+
+  .btn-primary-soft {
+    background: var(--primary-soft);
+    color: var(--primary);
+    border-color: transparent;
+    border-radius: 999px;
+    font-size: 13px;
+    padding: 5px 14px;
+  }
+
+  .btn-primary-soft:hover {
+    background: rgba(37, 99, 235, 0.16);
+    color: var(--primary);
+  }
+
+  .baseline-card.disabled {
+    cursor: default;
+  }
+
+  .baseline-card.disabled .btn-primary-soft {
+    pointer-events: none;
+    opacity: 0.55;
+  }
+</style>
+
+<div class="baseline-page-container">
+  <!-- 顶部标题 -->
+  <div class="baseline-header-card d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <div class="baseline-header-title">机台 Baseline 模块</div>
+      <div class="baseline-header-sub">
+        请选择要进入的机台 Baseline 类型，目前 Offline &amp; Inline Baseline 已经可以使用，其他模块可预留占位。
+      </div>
+    </div>
+  </div>
+
+  <!-- 机台 Baseline 卡片导航 -->
+  <div class="row g-3">
+    <!-- MLA150 -->
+    <div class="col-xl-3 col-lg-4 col-md-6">
+      <a href="{{ url_for('machine.mla150_page') }}" class="text-decoration-none">
+        <div class="card baseline-card h-100 shadow-sm border-0">
+          <div class="card-body d-flex flex-column">
+            <div class="baseline-card-title mb-1">MLA150 Baseline</div>
+            <div class="baseline-card-desc flex-grow-1 mb-3">
+              掩模对准机 MLA150 的基线记录（灵活表格）。
+            </div>
+            <span class="btn btn-primary-soft align-self-start">
+              进入模块
+            </span>
+          </div>
+        </div>
+      </a>
+    </div>
+
+
+    <!-- 66-1 -->
+    <div class="col-xl-3 col-lg-4 col-md-6">
+      <a href="{{ url_for('machine.dwl66_1_page') }}" class="text-decoration-none">
+        <div class="card baseline-card h-100 shadow-sm border-0">
+          <div class="card-body d-flex flex-column">
+            <div class="baseline-card-title mb-1">DWL66-1 Baseline</div>
+            <div class="baseline-card-desc flex-grow-1 mb-3">
+              直写机 DWL66-1 的曝光 / 对焦等基线记录
+            </div>
+            <span class="btn btn-primary-soft align-self-start">
+              进入模块
+            </span>
+          </div>
+        </div>
+      </a>
+    </div>
+
+
+    <!-- 66-1 -->
+    <div class="col-xl-3 col-lg-4 col-md-6">
+      <a href="{{ url_for('machine.dwl66_2_page') }}" class="text-decoration-none">
+        <div class="card baseline-card h-100 shadow-sm border-0">
+          <div class="card-body d-flex flex-column">
+            <div class="baseline-card-title mb-1">DWL66-2 Baseline</div>
+            <div class="baseline-card-desc flex-grow-1 mb-3">
+              直写机 DWL66-2 的曝光 / 对焦等基线记录
+            </div>
+            <span class="btn btn-primary-soft align-self-start">
+              进入模块
+            </span>
+          </div>
+        </div>
+      </a>
+    </div>
+
+    <!-- DUV -->
+<div class="col-xl-3 col-lg-4 col-md-6">
+  <a href="{{ url_for('machine.duv_page') }}" class="text-decoration-none">
+    <div class="card baseline-card h-100 shadow-sm border-0">
+      <div class="card-body d-flex flex-column">
+        <div class="baseline-card-title mb-1">DUV Baseline</div>
+        <div class="baseline-card-desc flex-grow-1 mb-3">
+          DUV 机台的 CD / 对焦 / 曝光基线（灵活表格）。
+        </div>
+        <span class="btn btn-primary-soft align-self-start">
+          进入模块
+        </span>
+      </div>
+    </div>
+  </a>
+</div>
+
+    
+<!-- MA8 -->
+<div class="col-xl-3 col-lg-4 col-md-6">
+  <a href="{{ url_for('machine.ma8_page') }}" class="text-decoration-none">
+    <div class="card baseline-card h-100 shadow-sm border-0">
+      <div class="card-body d-flex flex-column">
+        <div class="baseline-card-title mb-1">MA8 Baseline</div>
+        <div class="baseline-card-desc flex-grow-1 mb-3">
+          掩模对准机 MA8 的关键参数基线记录（灵活表格）。
+        </div>
+        <span class="btn btn-primary-soft align-self-start">
+          进入模块
+        </span>
+      </div>
+    </div>
+  </a>
+</div>
+
+
+<!-- LA200 -->
+<div class="col-xl-3 col-lg-4 col-md-6">
+  <a href="{{ url_for('machine.la200_page') }}" class="text-decoration-none">
+    <div class="card baseline-card h-100 shadow-sm border-0">
+      <div class="card-body d-flex flex-column">
+        <div class="baseline-card-title mb-1">LA200 Baseline</div>
+        <div class="baseline-card-desc flex-grow-1 mb-3">
+          LA200 的对准 / 量测基线记录（灵活表格）。
+        </div>
+        <span class="btn btn-primary-soft align-self-start">
+          进入模块
+        </span>
+      </div>
+    </div>
+  </a>
+</div>
+
+<!-- Offline & Inline（已经实现的页面） -->
+    <div class="col-xl-3 col-lg-4 col-md-6">
+      <div class="card baseline-card h-100 shadow-sm border-0">
+        <div class="card-body d-flex flex-column">
+          <div class="baseline-card-title mb-1">Offline &amp; Inline Baseline</div>
+          <div class="baseline-card-desc flex-grow-1 mb-3">
+            当前已完成的 Offline / Inline 光刻胶厚度趋势、预警线与记录，支持导入导出。
+          </div>
+          <a href="{{ url_for('machine.offline1_page') }}"
+             class="btn btn-primary-soft align-self-start">
+            进入模块
+            <i class="bi bi-arrow-right-short ms-1"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    
+<!-- 椭偏仪 -->
+<div class="col-xl-3 col-lg-4 col-md-6">
+  <a href="{{ url_for('machine.ellipsometer_page') }}" class="text-decoration-none">
+    <div class="card baseline-card h-100 shadow-sm border-0">
+      <div class="card-body d-flex flex-column">
+        <div class="baseline-card-title mb-1">椭偏仪 Baseline</div>
+        <div class="baseline-card-desc flex-grow-1 mb-3">
+          薄膜椭偏仪的厚度 / 折射率基线记录（灵活表格）。
+        </div>
+        <span class="btn btn-primary-soft align-self-start">
+          进入模块
+        </span>
+      </div>
+    </div>
+  </a>
+</div>
+
+  </div>
+</div>
+
+{% endblock %}
