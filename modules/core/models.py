@@ -77,6 +77,8 @@ class LayerRun(db.Model):
     project = db.Column(db.String(80), nullable=False, index=True)
     wafer = db.Column(db.String(80), nullable=False, index=True)
     layer = db.Column(db.String(120), nullable=False, index=True)
+    template_id = db.Column(db.Integer, nullable=True)
+    template_version = db.Column(db.String(40), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 
@@ -88,10 +90,13 @@ class StepRun(db.Model):
 
     id = db.Column(db.String(240), primary_key=True)  # stepRunId，例如 Z5_Pilot_03_CPW_EXP
     layer_run_id = db.Column(db.String(200), db.ForeignKey("layer_runs.id"), nullable=False, index=True)
-    step_code = db.Column(db.String(80), nullable=False)
-    step_name = db.Column(db.String(200), nullable=True)
-    equipment = db.Column(db.String(120), nullable=True)
-    sort_order = db.Column(db.Integer, default=0)
+    step_id = db.Column("step_code", db.String(80), nullable=False)
+    name = db.Column("step_name", db.String(200), nullable=True)
+    device = db.Column("equipment", db.String(120), nullable=True)
+    order = db.Column("sort_order", db.Integer, default=0)
+    status = db.Column(db.String(20), default="pending")
+    values = db.Column(db.JSON, nullable=True)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 
@@ -105,3 +110,49 @@ class StepParam(db.Model):
     step_run_id = db.Column(db.String(240), db.ForeignKey("step_runs.id"), nullable=False)
     values = db.Column(db.JSON, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class ProcessTemplate(db.Model):
+    __tablename__ = "process_templates"
+    __table_args__ = (db.UniqueConstraint("project", "layer", "version", name="uq_template_project_layer_version"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    project = db.Column(db.String(80), nullable=False, index=True)
+    layer = db.Column(db.String(120), nullable=False, index=True)
+    version = db.Column(db.String(40), nullable=False)
+    status = db.Column(db.String(20), nullable=False, default="draft")  # draft | published
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    steps = db.relationship(
+        "StepDef",
+        backref="template",
+        cascade="all, delete-orphan",
+        lazy=True,
+        order_by="StepDef.order",
+    )
+
+
+class StepDef(db.Model):
+    __tablename__ = "step_defs"
+    __table_args__ = (db.UniqueConstraint("template_id", "step_id", name="uq_stepdef_template_stepid"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    template_id = db.Column(db.Integer, db.ForeignKey("process_templates.id"), nullable=False, index=True)
+    step_id = db.Column(db.String(80), nullable=False)
+    name = db.Column(db.String(200), nullable=False)
+    order = db.Column(db.Integer, nullable=False)
+    enabled = db.Column(db.Boolean, default=True)
+    type = db.Column(db.String(20), nullable=True)
+
+
+class StepParamSchema(db.Model):
+    __tablename__ = "step_param_schemas"
+    __table_args__ = (db.UniqueConstraint("project", "layer", "step_id", name="uq_step_param_schema"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    project = db.Column(db.String(80), nullable=False, index=True)
+    layer = db.Column(db.String(120), nullable=False, index=True)
+    step_id = db.Column(db.String(80), nullable=False)
+    schema = db.Column(db.JSON, nullable=False, default=list)  # [{key,label,type}]
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

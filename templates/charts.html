@@ -1,0 +1,89 @@
+{% extends "layout_process.html" %}
+
+{% block title %}&#x56FE;&#x8868;{% endblock %}
+
+{% block head_extra %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/charts_v2.css') }}" />
+{% endblock %}
+
+{% block content %}
+<div class="pm-app" id="chApp">
+  <div class="pm-shell">
+    <aside class="pm-sidebar">
+      <div class="pm-card pm-card-compact">
+        <div class="pm-brand-title">&#x5149;&#x523B;&#x7BA1;&#x7406;&#x7CFB;&#x7EDF;</div>
+        <div class="pm-brand-sub">&#x5DE5;&#x827A;&#x8FFD;&#x8E2A;&#x4E0E;&#x5206;&#x6790;</div>
+      </div>
+      <nav class="pm-side-nav" aria-label="Sidebar">
+        <a class="pm-side-item {{ 'is-active' if request.path == '/projects' else '' }}" href="/projects">&#x5C42;&#x8FD0;&#x884C;</a>
+        <a class="pm-side-item {{ 'is-active' if request.path == '/step-runs' else '' }}" href="/step-runs">&#x6B65;&#x9AA4;&#x8FD0;&#x884C;</a>
+        <a class="pm-side-item {{ 'is-active' if request.path == '/step-params' else '' }}" href="/step-params">&#x53C2;&#x6570;&#x6A21;&#x677F;</a>
+        <a class="pm-side-item {{ 'is-active' if request.path == '/process-templates' else '' }}" href="/process-templates">&#x6D41;&#x7A0B;&#x6A21;&#x677F;</a>
+        <a class="pm-side-item {{ 'is-active' if request.path == '/charts' else '' }}" href="/charts">&#x56FE;&#x8868;</a>
+        <a class="pm-side-item {{ 'is-active' if request.path == '/compare' else '' }}" href="/compare">&#x5BF9;&#x6BD4;</a>
+      </nav>
+    </aside>
+
+    <main class="pm-main">
+      <section class="pm-card">
+        <div class="pm-card-head">
+          <div>
+            <h2 class="pm-h2">&#x56FE;&#x8868;</h2>
+          </div>
+          <div class="pm-head-actions">
+            <button class="pm-btn pm-btn-ghost" type="button" id="chRefreshBtn">&#x5237;&#x65B0;</button>
+          </div>
+        </div>
+
+        <div class="pm-form-row">
+          <div class="pm-field w-md">
+            <label class="pm-label" for="chProject">&#x9879;&#x76EE;</label>
+            <select id="chProject" class="pm-input"></select>
+          </div>
+          <div class="pm-field w-sm">
+            <label class="pm-label" for="chLayer">&#x5C42;</label>
+            <select id="chLayer" class="pm-input"></select>
+          </div>
+          <div class="pm-field w-sm">
+            <label class="pm-label" for="chStep">&#x6B65;&#x9AA4;</label>
+            <select id="chStep" class="pm-input"></select>
+          </div>
+          <div class="pm-field w-md">
+            <label class="pm-label" for="chParamKey">&#x53C2;&#x6570;&#x540D;</label>
+            <input id="chParamKey" class="pm-input" placeholder="&#x4F8B;&#x5982;: dose / temp_c / spin_rpm" />
+          </div>
+          <div class="pm-field w-actions">
+            <label class="pm-label pm-label-spacer" aria-hidden="true">.</label>
+            <button class="pm-btn pm-btn-primary" type="button" id="chRenderBtn">&#x751F;&#x6210;</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="pm-card">
+        <div class="pm-card-head">
+          <div>
+            <h2 class="pm-h2">&#x8D8B;&#x52BF;</h2>
+            <div class="pm-muted" id="chTrendSub"></div>
+          </div>
+        </div>
+        <div class="ch-chart" id="chTrend"></div>
+      </section>
+
+      <section class="pm-card">
+        <div class="pm-card-head">
+          <div>
+            <h2 class="pm-h2">&#x7EDF;&#x8BA1;</h2>
+          </div>
+        </div>
+        <div class="ch-stats" id="chStats"></div>
+      </section>
+
+      <div class="pm-toast" id="chToast" role="status" aria-live="polite"></div>
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/charts_v2.js') }}"></script>
+{% endblock %}

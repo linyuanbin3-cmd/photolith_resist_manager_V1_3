@@ -1,9 +1,8 @@
 {% extends "base.html" %}
 
 {% block head_extra %}
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/projects.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/projects.css') }}?v=3">
 {% endblock %}
 
 {% block content %}
@@ -61,9 +60,8 @@
           <div class="pm-card-head-row">
             <div>
               <h2 class="pm-section-title">Layer Run 登记</h2>
-              <p class="pm-card-desc">按项目→晶圆→层分组录入，自动生成 LayerRunID。</p>
             </div>
-            <div class="pm-card-head-actions">
+            <div class="pm-card-head-actions pm-sticky-save">
               <button class="pm-btn primary" id="btnSaveLayer">
                 <span class="material-icons">save</span>
                 <span>保存 Layer Run</span>
@@ -71,41 +69,52 @@
             </div>
           </div>
 
-          <div class="pm-form-grid two-col">
-            <div class="pm-field">
-              <label>项目 Project</label>
-              <select id="prjSelect"></select>
+          <div class="pm-form-section">
+            <div class="pm-section-bar">
+              <div>
+                <h3 class="pm-block-title">基础信息</h3>
+              </div>
             </div>
+            <div class="pm-form-grid two-col layer-base-grid">
+              <div class="pm-field">
+                <label>项目 Project</label>
+                <select id="prjSelect" aria-label="项目 Project"></select>
+              </div>
 
-            <div class="pm-field">
-              <label>晶圆编号 Wafer</label>
-              <select id="waferSelect"></select>
-            </div>
+              <div class="pm-field">
+                <label>晶圆编号 Wafer</label>
+                <select id="waferSelect" aria-label="晶圆编号 Wafer"></select>
+              </div>
 
-            <div class="pm-field">
-              <label>层 Layer</label>
-              <select id="layerSelect"></select>
-            </div>
+              <div class="pm-field">
+                <label>层 Layer</label>
+                <select id="layerSelect" aria-label="层 Layer"></select>
+              </div>
 
-            <div class="pm-field">
-              <label>系统自动生成</label>
-              <input id="layerRunID" class="pm-input-readonly" disabled />
+              <div class="pm-field">
+                <label>系统自动生成</label>
+                <input id="layerRunID" class="pm-input-readonly" aria-label="LayerRunID" disabled />
+              </div>
             </div>
           </div>
 
-          <div class="pm-inline-group" style="margin-top:8px;">
-            <div class="pm-field">
-              <label>新增项目/晶圆/层</label>
-              <div class="pm-col-add">
-                <input id="newPrjInput" placeholder="项目，如 Z6_Pilot" style="width:140px;">
-                <input id="newWaferInput" placeholder="晶圆号，如 01" style="width:120px;">
-                <input id="newLayerInput" placeholder="层，如 CPW" style="width:120px;">
+          <div class="pm-form-section tight">
+            <div class="pm-section-bar">
+              <div>
+                <h3 class="pm-block-title">新增配置</h3>
+              </div>
+            </div>
+            <div class="pm-field pm-combo-field">
+              <label>新增项目 / 晶圆 / 层</label>
+              <div class="pm-combo-row">
+                <input id="newPrjInput" placeholder="项目：示例 Z6_Pilot" aria-label="新增项目">
+                <input id="newWaferInput" placeholder="晶圆号：示例 01" aria-label="新增晶圆号">
+                <input id="newLayerInput" placeholder="层：示例 CPW" aria-label="新增层">
                 <button type="button" class="pm-btn ghost" id="btnAddConfig">
                   <span class="material-icons">add</span>
                   <span>新增配置</span>
                 </button>
               </div>
-              <small class="pm-field-hint">在此直接录入新的 项目-晶圆-层 组合，保存后下拉即刻可选。</small>
             </div>
           </div>
 
@@ -120,7 +129,6 @@
           <div class="pm-card-head-row">
             <div>
               <h2 class="pm-section-title">Step Run 登记</h2>
-              <p class="pm-card-desc">纵向列出工序，无需横向滚动；添加按钮靠近列表。</p>
             </div>
             <div class="pm-card-head-actions">
               <button class="pm-btn ghost" id="btnAddStep">
@@ -160,7 +168,6 @@
           <div class="pm-card-head-row">
             <div>
               <h2 class="pm-section-title">Step 参数登记</h2>
-              <p class="pm-card-desc">实测与规格分组展示，新增按钮集中在顶部。</p>
             </div>
             <div class="pm-card-head-actions">
               <button class="pm-btn ghost" id="btnAddParam">
@@ -183,7 +190,6 @@
           <div class="pm-inline-group">
             <div class="pm-field">
               <label>字段分组</label>
-              <small class="pm-field-hint">参数名称 | 实测 | 目标 | 上下限 | 备注，同行录入。</small>
             </div>
           </div>
 
@@ -201,7 +207,6 @@
                   <span>新增列</span>
                 </button>
               </div>
-              <small class="pm-field-hint">必备列不可删除；新增列会出现在表头和输入行。</small>
             </div>
           </div>
 
@@ -234,7 +239,6 @@
           <div class="pm-card-head-row">
             <div>
               <h2 class="pm-section-title">参数趋势图（单片工序趋势）</h2>
-              <p class="pm-card-desc">输入区紧凑排列，空状态指引更清晰。</p>
             </div>
             <div class="pm-card-head-actions">
               <button class="pm-btn primary" id="btnRefreshChart">
@@ -256,7 +260,7 @@
           </div>
 
           <div class="pm-chart-card">
-            <div class="pm-empty" id="chartEmpty">请选择 LayerRun 和 参数后生成趋势图。</div>
+            <div class="pm-empty" id="chartEmpty">请选择 LayerRun 和参数后生成趋势图。</div>
             <canvas id="paramChart" height="260" style="display:none;"></canvas>
           </div>
         </div>
@@ -268,7 +272,6 @@
           <div class="pm-card-head-row">
             <div>
               <h2 class="pm-section-title">多片流程参数对比</h2>
-              <p class="pm-card-desc">多选使用 Tag 展示，参数与工序分组更清晰。</p>
             </div>
             <div class="pm-card-head-actions">
               <button class="pm-btn primary" id="btnCompare">

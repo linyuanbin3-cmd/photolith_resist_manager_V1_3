@@ -1,324 +1,186 @@
-{% extends "base.html" %}
+{% extends "layout_process.html" %}
 
-{% block head_extra %}
-  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/projects.css') }}?v=3">
-{% endblock %}
+{% block title %}&#x5149;&#x523B;&#x7BA1;&#x7406;&#x7CFB;&#x7EDF; / Process Tracking &amp; Analysis{% endblock %}
 
 {% block content %}
-<div class="process-app">
-  <div class="pm-layout">
+<div class="pm-app" id="pmApp">
+  <div class="pm-shell">
     <aside class="pm-sidebar">
-      <div class="pm-logo">
-        <span class="pm-logo-icon material-icons">analytics</span>
-        <span class="pm-logo-text">Process Manager</span>
+      <div class="pm-card pm-card-compact">
+        <div class="pm-brand-title">&#x5149;&#x523B;&#x7BA1;&#x7406;&#x7CFB;&#x7EDF;</div>
+        <div class="pm-brand-sub">&#x5DE5;&#x827A;&#x8FFD;&#x8E2A;&#x4E0E;&#x5206;&#x6790;</div>
       </div>
-      <nav class="pm-nav">
-        <button class="pm-nav-item active" data-target="page-layer">
-          <span class="material-icons">layers</span>
-          <span>Layer Run</span>
-        </button>
-        <button class="pm-nav-item" data-target="page-step">
-          <span class="material-icons">build</span>
-          <span>Step Run</span>
-        </button>
-        <button class="pm-nav-item" data-target="page-param">
-          <span class="material-icons">tune</span>
-          <span>Step Param</span>
-        </button>
-        <button class="pm-nav-item" data-target="page-charts">
-          <span class="material-icons">show_chart</span>
-          <span>Charts</span>
-        </button>
-        <button class="pm-nav-item" data-target="page-compare">
-          <span class="material-icons">compare_arrows</span>
-          <span>Compare</span>
-        </button>
+
+      <nav class="pm-side-nav" aria-label="Sidebar">
+        <a class="pm-side-item {{ 'is-active' if request.path == '/projects' else '' }}" href="/projects">&#x5C42;&#x8FD0;&#x884C;</a>
+        <a class="pm-side-item {{ 'is-active' if request.path == '/step-runs' else '' }}" href="/step-runs">&#x6B65;&#x9AA4;&#x8FD0;&#x884C;</a>
+        <a class="pm-side-item {{ 'is-active' if request.path == '/step-params' else '' }}" href="/step-params">&#x53C2;&#x6570;&#x6A21;&#x677F;</a>
+        <a class="pm-side-item {{ 'is-active' if request.path == '/process-templates' else '' }}" href="/process-templates">&#x6D41;&#x7A0B;&#x6A21;&#x677F;</a>
+        <a class="pm-side-item {{ 'is-active' if request.path == '/charts' else '' }}" href="/charts">&#x56FE;&#x8868;</a>
+        <a class="pm-side-item {{ 'is-active' if request.path == '/compare' else '' }}" href="/compare">&#x5BF9;&#x6BD4;</a>
       </nav>
-      <div class="pm-sidebar-footer">
-        <button class="pm-nav-item" id="pmDarkToggle">
-          <span class="material-icons">dark_mode</span>
-          <span>Dark Mode</span>
-        </button>
-      </div>
+
+      <section class="pm-card pm-card-compact pm-current-run" aria-label="Current Run">
+        <div class="pm-card-title">&#x5F53;&#x524D;&#x8FD0;&#x884C;</div>
+        <div class="pm-current-line" id="pmCurrentRunLine">
+          <span class="pm-mono" id="pmCurrentRunId">—</span>
+          <span class="pm-muted" id="pmCurrentCounts"></span>
+        </div>
+        <div class="pm-btn-row pm-btn-row-wide">
+          <button class="pm-btn pm-btn-soft" id="pmJumpFirstBtn" type="button">&#x8DF3;&#x5230;&#x9996;&#x6B65;</button>
+          <button class="pm-btn pm-btn-soft" id="pmJumpNextBtn" type="button">&#x4E0B;&#x4E00;&#x672A;&#x5B8C;&#x6210;</button>
+        </div>
+      </section>
     </aside>
 
     <main class="pm-main">
-      <header class="pm-topbar">
-        <div class="pm-title-block">
-          <h1>工艺记录与分析系统</h1>
-          <span class="pm-topbar-subtitle">Process Tracking &amp; Analysis</span>
+      <section class="pm-card" id="pmCardRun">
+        <div class="pm-card-head">
+          <div>
+            <h2 class="pm-h2">&#x5C42;&#x8FD0;&#x884C;&#x767B;&#x8BB0;</h2>
+          </div>
+          <div class="pm-head-actions">
+            <button class="pm-btn pm-btn-ghost" type="button" id="pmCompareBtn">&#x5BF9;&#x6BD4;</button>
+            <button class="pm-btn pm-btn-ghost" type="button" id="pmDarkBtn">&#x6697;&#x8272;</button>
+            <span class="pm-pill">&#x6F14;&#x793A;</span>
+            <input id="pmImportFile" class="pm-hidden" type="file" accept="application/json,.json" />
+            <button id="pmImportBtn" type="button" class="pm-btn pm-btn-ghost">&#x5BFC;&#x5165;&#x6570;&#x636E;</button>
+            <button id="pmExportBtn" type="button" class="pm-btn pm-btn-ghost">&#x5BFC;&#x51FA;&#x6570;&#x636E;</button>
+            <button id="pmCreateBtn" type="button" class="pm-btn pm-btn-primary">&#x521B;&#x5EFA; / &#x5237;&#x65B0;</button>
+          </div>
         </div>
-        <div class="pm-topbar-right">
-          <span class="pm-badge">Demo</span>
-        </div>
-      </header>
 
-      <!-- Layer Run -->
-      <section id="page-layer" class="pm-page active">
-        <div class="pm-card">
-          <div class="pm-card-head-row">
-            <div>
-              <h2 class="pm-section-title">Layer Run 登记</h2>
+        <form class="pm-form" id="pmRunForm" autocomplete="off">
+          <div class="pm-form-row">
+            <div class="pm-field w-md">
+              <label class="pm-label" for="pmProject">&#x9879;&#x76EE;</label>
+              <select id="pmProject" class="pm-input"></select>
             </div>
-            <div class="pm-card-head-actions pm-sticky-save">
-              <button class="pm-btn primary" id="btnSaveLayer">
-                <span class="material-icons">save</span>
-                <span>保存 Layer Run</span>
-              </button>
+            <div class="pm-field w-sm">
+              <label class="pm-label" for="pmWafer">&#x6676;&#x5706;</label>
+              <input id="pmWafer" class="pm-input" inputmode="numeric" pattern="\\d*" maxlength="2" value="01" />
+            </div>
+            <div class="pm-field w-sm">
+              <label class="pm-label" for="pmLayer">&#x5C42;</label>
+              <select id="pmLayer" class="pm-input"></select>
             </div>
           </div>
 
-          <div class="pm-form-section">
-            <div class="pm-section-bar">
+          <div class="pm-form-row">
+            <div class="pm-field w-lg">
+              <label class="pm-label" for="pmRunId">&#x8FD0;&#x884C;ID&#xFF08;&#x7CFB;&#x7EDF;&#x751F;&#x6210;&#xFF09;</label>
+              <input id="pmRunId" class="pm-input" disabled />
+            </div>
+            <div class="pm-field w-sm">
+              <label class="pm-label" for="pmBaselineVersion">&#x6A21;&#x677F;&#x7248;&#x672C;</label>
+              <input id="pmBaselineVersion" class="pm-input" disabled />
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section class="pm-card" id="pmCardTimeline">
+        <div class="pm-card-head">
+          <div>
+            <h2 class="pm-h2">&#x6D41;&#x7A0B;&#x65F6;&#x95F4;&#x7EBF;</h2>
+          </div>
+          <div class="pm-status-pill" id="pmRunStatusPill">&#x8FDB;&#x884C;&#x4E2D;</div>
+        </div>
+        <div class="pm-timeline-wrap">
+          <div class="pm-timeline" id="pmTimeline" aria-label="Timeline"></div>
+        </div>
+      </section>
+
+      <section class="pm-card" id="pmCardDetail">
+        <div class="pm-two-col">
+          <div class="pm-col">
+            <div class="pm-card-head">
               <div>
-                <h3 class="pm-block-title">基础信息</h3>
+                <h2 class="pm-h2">步骤详情（参数表单）</h2>
+                <div class="pm-muted" id="pmSelectedStepTitle"></div>
               </div>
             </div>
-            <div class="pm-form-grid two-col layer-base-grid">
-              <div class="pm-field">
-                <label>项目 Project</label>
-                <select id="prjSelect" aria-label="项目 Project"></select>
-              </div>
-
-              <div class="pm-field">
-                <label>晶圆编号 Wafer</label>
-                <select id="waferSelect" aria-label="晶圆编号 Wafer"></select>
-              </div>
-
-              <div class="pm-field">
-                <label>层 Layer</label>
-                <select id="layerSelect" aria-label="层 Layer"></select>
-              </div>
-
-              <div class="pm-field">
-                <label>系统自动生成</label>
-                <input id="layerRunID" class="pm-input-readonly" aria-label="LayerRunID" disabled />
-              </div>
+            <div id="pmStepForm"></div>
+            <div class="pm-note-box">
+              <label class="pm-label" for="pmStepNote">&#x5907;&#x6CE8;</label>
+              <textarea id="pmStepNote" class="pm-input" rows="4" placeholder="记录异常、说明、备注…"></textarea>
             </div>
           </div>
-
-          <div class="pm-form-section tight">
-            <div class="pm-section-bar">
+          <div class="pm-col pm-col-actions">
+            <div class="pm-card-head">
               <div>
-                <h3 class="pm-block-title">新增配置</h3>
+                <h2 class="pm-h2">动作区</h2>
+                <div class="pm-muted" id="pmActionHint"></div>
               </div>
             </div>
-            <div class="pm-field pm-combo-field">
-              <label>新增项目 / 晶圆 / 层</label>
-              <div class="pm-combo-row">
-                <input id="newPrjInput" placeholder="项目：示例 Z6_Pilot" aria-label="新增项目">
-                <input id="newWaferInput" placeholder="晶圆号：示例 01" aria-label="新增晶圆号">
-                <input id="newLayerInput" placeholder="层：示例 CPW" aria-label="新增层">
-                <button type="button" class="pm-btn ghost" id="btnAddConfig">
-                  <span class="material-icons">add</span>
-                  <span>新增配置</span>
-                </button>
+            <div class="pm-actions">
+              <button id="pmMarkDoneBtn" type="button" class="pm-btn pm-btn-primary">✅ 标记完成（Done）</button>
+
+              <div class="pm-skip-box">
+                <button id="pmSkipBtn" type="button" class="pm-btn pm-btn-ghost">⏭ 跳过（置灰）</button>
+                <div class="pm-skip-reason" id="pmSkipReasonBox" hidden>
+                  <label class="pm-label" for="pmSkipReason">跳过原因（必填）</label>
+                  <textarea id="pmSkipReason" class="pm-input" rows="3" placeholder="例如：试验对比，跳过 PEB"></textarea>
+                  <div class="pm-btn-row">
+                    <button id="pmConfirmSkipBtn" type="button" class="pm-btn pm-btn-soft">确认跳过</button>
+                    <button id="pmCancelSkipBtn" type="button" class="pm-btn pm-btn-ghost">取消</button>
+                  </div>
+                </div>
               </div>
+
+              <button id="pmReworkBtn" type="button" class="pm-btn pm-btn-warn">🔁 新增 Rework</button>
+              <button id="pmSaveNoteBtn" type="button" class="pm-btn pm-btn-soft">&#x4FDD;&#x5B58;&#x5907;&#x6CE8;</button>
             </div>
-          </div>
-
-          <h3 class="pm-sub-title">已登记 LayerRun</h3>
-          <ul id="layerRunList" class="pm-list pm-list-inline"></ul>
-        </div>
-      </section>
-
-      <!-- Step Run -->
-      <section id="page-step" class="pm-page">
-        <div class="pm-card">
-          <div class="pm-card-head-row">
-            <div>
-              <h2 class="pm-section-title">Step Run 登记</h2>
-            </div>
-            <div class="pm-card-head-actions">
-              <button class="pm-btn ghost" id="btnAddStep">
-                <span class="material-icons">add</span>
-                <span>添加工序</span>
-              </button>
-              <button class="pm-btn primary" id="btnSaveStep">
-                <span class="material-icons">save</span>
-                <span>保存 Step Run</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="pm-field pm-field-inline">
-            <label>选择 LayerRunID</label>
-            <select id="srLayerSelect"></select>
-          </div>
-
-          <table class="pm-table" id="stepTable">
-            <thead>
-              <tr>
-                <th style="width:80px;">顺序</th>
-                <th style="width:140px;">工序代码</th>
-                <th>工序名称</th>
-                <th style="width:160px;">设备编号</th>
-              </tr>
-            </thead>
-            <tbody>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- Param -->
-      <section id="page-param" class="pm-page">
-        <div class="pm-card">
-          <div class="pm-card-head-row">
-            <div>
-              <h2 class="pm-section-title">Step 参数登记</h2>
-            </div>
-            <div class="pm-card-head-actions">
-              <button class="pm-btn ghost" id="btnAddParam">
-                <span class="material-icons">add</span>
-                <span>添加参数</span>
-              </button>
-              <button class="pm-btn primary" id="btnSaveParam">
-                <span class="material-icons">save</span>
-                <span>保存参数</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="pm-field pm-field-inline">
-            <label>选择 StepRunID</label>
-            <select id="paramStepSelect"></select>
-          </div>
-
-          <div class="pm-split"></div>
-          <div class="pm-inline-group">
-            <div class="pm-field">
-              <label>字段分组</label>
-            </div>
-          </div>
-
-          <div class="pm-inline-group param-col-ops">
-            <div class="pm-field">
-              <label>自定义列</label>
-              <div class="pm-col-add">
-                <input id="paramColLabel" placeholder="列名，如 压力">
-                <select id="paramColType">
-                  <option value="text">文本</option>
-                  <option value="number">数字</option>
-                </select>
-                <button type="button" class="pm-btn ghost" id="btnAddParamCol">
-                  <span class="material-icons">add</span>
-                  <span>新增列</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <table class="pm-table" id="paramTable">
-            <thead>
-              <tr id="paramTableHeadRow"></tr>
-            </thead>
-            <tbody>
-            </tbody>
-          </table>
-
-          <div class="pm-split"></div>
-          <h3 class="pm-sub-title">已登记参数</h3>
-          <div class="pm-card-head-actions" style="margin-top:8px;">
-            <button class="pm-btn ghost" id="paramHistoryToggle">
-              <span class="material-icons" style="font-size:18px;">unfold_more</span>
-              <span>展开/收起历史</span>
-            </button>
-          </div>
-          <div class="pm-empty" id="paramHistoryEmpty">暂无历史参数，保存后将在此显示。</div>
-          <div id="paramHistoryPanel" style="display:none;">
-            <ul id="paramList" class="pm-list" style="margin-top:6px;"></ul>
           </div>
         </div>
       </section>
 
-      <!-- Charts：单片工序趋势 -->
-      <section id="page-charts" class="pm-page">
-        <div class="pm-card">
-          <div class="pm-card-head-row">
-            <div>
-              <h2 class="pm-section-title">参数趋势图（单片工序趋势）</h2>
-            </div>
-            <div class="pm-card-head-actions">
-              <button class="pm-btn primary" id="btnRefreshChart">
-                <span class="material-icons">refresh</span>
-                <span>刷新图表</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="pm-inline-group" style="margin-top:6px;">
-            <div class="pm-field">
-              <label>选择 LayerRun</label>
-              <select id="chartLayerSelect"></select>
-            </div>
-            <div class="pm-field">
-              <label>选择参数名称</label>
-              <select id="chartParamSelect"></select>
-            </div>
-          </div>
-
-          <div class="pm-chart-card">
-            <div class="pm-empty" id="chartEmpty">请选择 LayerRun 和参数后生成趋势图。</div>
-            <canvas id="paramChart" height="260" style="display:none;"></canvas>
+      <section class="pm-card" id="pmCardRuns">
+        <div class="pm-card-head">
+          <div>
+            <h2 class="pm-h2">&#x8FD0;&#x884C;&#x5217;&#x8868;</h2>
           </div>
         </div>
+        <div class="pm-run-list" id="pmRunsList"></div>
       </section>
 
-      <!-- Compare：多片对比 -->
-      <section id="page-compare" class="pm-page">
-        <div class="pm-card">
-          <div class="pm-card-head-row">
-            <div>
-              <h2 class="pm-section-title">多片流程参数对比</h2>
-            </div>
-            <div class="pm-card-head-actions">
-              <button class="pm-btn primary" id="btnCompare">
-                <span class="material-icons">refresh</span>
-                <span>刷新对比</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="pm-form-grid">
-            <div class="pm-field">
-              <label>选择 LayerRun（可多选）</label>
-              <div id="compareLayerContainer" class="pm-compare-checkboxes"></div>
-              <div id="compareLayerChips" class="pm-chip-list"></div>
-            </div>
-
-            <div class="pm-field">
-              <label>参数 Param</label>
-              <select id="compareParamSelect"></select>
-            </div>
-
-            <div class="pm-field">
-              <label>工序 StepCode（可选）</label>
-              <select id="compareStepSelect"></select>
-            </div>
-          </div>
-        </div>
-
-        <div class="pm-card">
-          <h3 class="pm-sub-title">参数对比曲线</h3>
-          <div class="pm-chart-card">
-            <div class="pm-empty" id="compareEmpty">选择 2 个以上 LayerRun 及参数后生成对比曲线。</div>
-            <canvas id="compareChart" height="260" style="display:none;"></canvas>
-          </div>
-        </div>
-
-        <div class="pm-card">
-          <h3 class="pm-sub-title">参数对比表</h3>
-          <table class="pm-table" id="compareTable"></table>
-        </div>
-      </section>
+      <div class="pm-toast" id="pmToast" role="status" aria-live="polite"></div>
     </main>
   </div>
+
+  <div class="pm-modal" id="pmCompareModal" aria-hidden="true">
+    <div class="pm-modal-backdrop" data-close="1"></div>
+    <div class="pm-modal-panel" role="dialog" aria-modal="true" aria-labelledby="pmCompareTitle">
+      <div class="pm-modal-head">
+        <div class="pm-modal-title" id="pmCompareTitle">&#x5BF9;&#x6BD4;&#xFF08;&#x6F14;&#x793A;&#xFF09;</div>
+        <button class="pm-btn pm-btn-ghost" type="button" data-close="1">&#x5173;&#x95ED;</button>
+      </div>
+      <div class="pm-modal-body">
+        <div class="pm-form-row">
+          <div class="pm-field w-md">
+            <label class="pm-label" for="pmCompareA">Run A</label>
+            <select id="pmCompareA" class="pm-input"></select>
+          </div>
+          <div class="pm-field w-md">
+            <label class="pm-label" for="pmCompareB">Run B</label>
+            <select id="pmCompareB" class="pm-input"></select>
+          </div>
+          <div class="pm-field w-actions">
+            <label class="pm-label pm-label-spacer" aria-hidden="true">.</label>
+            <button id="pmDoCompareBtn" class="pm-btn pm-btn-primary" type="button">开始对比</button>
+          </div>
+        </div>
+        <div class="pm-diff" id="pmCompareResult"></div>
+      </div>
+    </div>
+  </div>
 </div>
+
+<noscript>
+  <div class="pm-noscript">需要启用 JavaScript 才能使用本页。</div>
+</noscript>
 {% endblock %}
 
 {% block scripts %}
-  <script src="{{ url_for('static', filename='js/chart.min.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/projects.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/projects_v2.js') }}"></script>
 {% endblock %}

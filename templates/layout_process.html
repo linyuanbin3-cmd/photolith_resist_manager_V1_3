@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}Process{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/process_base.css') }}" />
+    {% block head_extra %}{% endblock %}
+  </head>
+  <body class="projects-page">
+    {% block content %}{% endblock %}
+    {% block scripts %}{% endblock %}
+  </body>
+</html>
+

@@ -76,6 +76,24 @@ def _resolve_machine_key(machine_name: str):
             return k
     return machine_name.upper()
 
+
+def _to_float_from_form(field: str):
+    """
+    将表单字段转换为 float，如果为空或无法转换则返回 None。
+    允许输入中带有百分号（会被去掉）。
+    """
+    raw = request.form.get(field)
+    if raw is None:
+        return None
+    s = str(raw).strip().rstrip("%")
+    if s == "":
+        return None
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
 def _build_offline_query(resist: str, target: int, machine: str = ""):
     """
     根据光刻胶 + 目标厚度 + 机台 构造查询对象，供列表页和曲线接口公用。

@@ -1,0 +1,45 @@
+.sp-table-wrap {
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.sp-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 980px;
+}
+
+.sp-table th,
+.sp-table td {
+  padding: 10px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-size: 13px;
+  vertical-align: top;
+}
+
+.sp-table th {
+  color: var(--muted);
+  font-weight: 800;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  position: sticky;
+  top: 0;
+  white-space: nowrap;
+}
+
+.sp-table td input,
+.sp-table td select {
+  min-width: 120px;
+}
+
+.sp-table td .pm-input {
+  padding: 8px 10px;
+  border-radius: 12px;
+}
+
+.sp-actions {
+  display: flex;
+  gap: 8px;
+}
+

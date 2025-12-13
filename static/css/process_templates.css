@@ -1,0 +1,78 @@
+:where(.projects-page) .pt-status {
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font-weight: 600;
+}
+
+:where(.projects-page) .pt-status.is-draft {
+  color: var(--warn);
+}
+
+:where(.projects-page) .pt-status.is-published {
+  color: var(--primary);
+}
+
+:where(.projects-page) .pt-table-wrap {
+  overflow: auto;
+}
+
+:where(.projects-page) .pt-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 920px;
+}
+
+:where(.projects-page) .pt-table th,
+:where(.projects-page) .pt-table td {
+  border-bottom: 1px solid var(--border);
+  padding: 10px 10px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+:where(.projects-page) .pt-table th {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+:where(.projects-page) .pt-order {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+:where(.projects-page) .pt-order .pt-num {
+  width: 32px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+:where(.projects-page) .pt-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+:where(.projects-page) .pt-mini-btn {
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+:where(.projects-page) .pt-mini-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+

@@ -1,0 +1,28 @@
+.cp-result {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  overflow: auto;
+}
+
+.cp-list {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.cp-list li {
+  margin: 6px 0;
+  color: var(--muted);
+}
+
+.cp-title {
+  font-weight: 900;
+  color: var(--text);
+}
+
+.cp-code {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+

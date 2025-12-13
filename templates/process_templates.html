@@ -1,0 +1,98 @@
+{% extends "layout_process.html" %}
+
+{% block title %}流程模板{% endblock %}
+
+{% block head_extra %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/process_templates.css') }}" />
+{% endblock %}
+
+{% block content %}
+<div class="pm-app" id="ptApp">
+  <div class="pm-shell">
+    <aside class="pm-sidebar">
+      <div class="pm-card pm-card-compact">
+        <div class="pm-brand-title">&#x5149;&#x523B;&#x7BA1;&#x7406;&#x7CFB;&#x7EDF;</div>
+        <div class="pm-brand-sub">&#x5DE5;&#x827A;&#x8FFD;&#x8E2A;&#x4E0E;&#x5206;&#x6790;</div>
+      </div>
+      <nav class="pm-side-nav" aria-label="Sidebar">
+        <a class="pm-side-item {{ 'is-active' if request.path == '/projects' else '' }}" href="/projects">&#x5C42;&#x8FD0;&#x884C;</a>
+        <a class="pm-side-item {{ 'is-active' if request.path == '/step-runs' else '' }}" href="/step-runs">&#x6B65;&#x9AA4;&#x8FD0;&#x884C;</a>
+        <a class="pm-side-item {{ 'is-active' if request.path == '/step-params' else '' }}" href="/step-params">&#x53C2;&#x6570;&#x6A21;&#x677F;</a>
+        <a class="pm-side-item {{ 'is-active' if request.path == '/process-templates' else '' }}" href="/process-templates">&#x6D41;&#x7A0B;&#x6A21;&#x677F;</a>
+        <a class="pm-side-item {{ 'is-active' if request.path == '/charts' else '' }}" href="/charts">&#x56FE;&#x8868;</a>
+        <a class="pm-side-item {{ 'is-active' if request.path == '/compare' else '' }}" href="/compare">&#x5BF9;&#x6BD4;</a>
+      </nav>
+    </aside>
+
+    <main class="pm-main">
+      <section class="pm-card">
+        <div class="pm-card-head">
+          <div>
+            <h2 class="pm-h2">流程模板（Steps Template）</h2>
+          </div>
+          <div class="pm-head-actions">
+            <button class="pm-btn pm-btn-ghost" type="button" id="ptRefreshBtn">&#x5237;&#x65B0;</button>
+            <button class="pm-btn pm-btn-soft" type="button" id="ptCopyBtn">&#x65B0;&#x5EFA;&#x7248;&#x672C;&#xFF08;&#x590D;&#x5236;&#xFF09;</button>
+            <button class="pm-btn pm-btn-warn" type="button" id="ptDeleteBtn">&#x5220;&#x9664;&#x8349;&#x7A3F;</button>
+            <button class="pm-btn pm-btn-primary" type="button" id="ptPublishBtn">&#x53D1;&#x5E03;</button>
+          </div>
+        </div>
+
+        <div class="pm-form-row">
+          <div class="pm-field w-md">
+            <label class="pm-label" for="ptProject">Project</label>
+            <select id="ptProject" class="pm-input"></select>
+          </div>
+          <div class="pm-field w-md">
+            <label class="pm-label" for="ptLayer">Layer</label>
+            <select id="ptLayer" class="pm-input"></select>
+          </div>
+          <div class="pm-field w-md">
+            <label class="pm-label" for="ptVersion">Version</label>
+            <select id="ptVersion" class="pm-input"></select>
+          </div>
+          <div class="pm-field w-sm">
+            <label class="pm-label">Status</label>
+            <div class="pt-status" id="ptStatus">—</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="pm-card">
+        <div class="pm-card-head">
+          <div>
+            <h2 class="pm-h2">步骤列表</h2>
+            <div class="pm-muted" id="ptSubtitle">—</div>
+          </div>
+          <div class="pm-head-actions">
+            <button class="pm-btn pm-btn-soft" type="button" id="ptAddBtn">新增步骤</button>
+            <button class="pm-btn pm-btn-primary" type="button" id="ptSaveBtn">保存</button>
+          </div>
+        </div>
+
+        <div class="pt-table-wrap">
+          <table class="pt-table" id="ptTable">
+            <thead>
+              <tr>
+                <th>顺序</th>
+                <th>stepId</th>
+                <th>名称</th>
+                <th>启用</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="ptTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="pm-toast" id="ptToast" role="status" aria-live="polite"></div>
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/process_templates.js') }}"></script>
+{% endblock %}
+

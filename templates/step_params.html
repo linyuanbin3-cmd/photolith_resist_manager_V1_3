@@ -1,0 +1,90 @@
+{% extends "layout_process.html" %}
+
+{% block title %}&#x53C2;&#x6570;&#x6A21;&#x677F;{% endblock %}
+
+{% block head_extra %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/step_params.css') }}" />
+{% endblock %}
+
+{% block content %}
+<div class="pm-app" id="spApp">
+  <div class="pm-shell">
+    <aside class="pm-sidebar">
+      <div class="pm-card pm-card-compact">
+        <div class="pm-brand-title">&#x5149;&#x523B;&#x7BA1;&#x7406;&#x7CFB;&#x7EDF;</div>
+        <div class="pm-brand-sub">&#x5DE5;&#x827A;&#x8FFD;&#x8E2A;&#x4E0E;&#x5206;&#x6790;</div>
+      </div>
+      <nav class="pm-side-nav" aria-label="Sidebar">
+        <a class="pm-side-item {{ 'is-active' if request.path == '/projects' else '' }}" href="/projects">&#x5C42;&#x8FD0;&#x884C;</a>
+        <a class="pm-side-item {{ 'is-active' if request.path == '/step-runs' else '' }}" href="/step-runs">&#x6B65;&#x9AA4;&#x8FD0;&#x884C;</a>
+        <a class="pm-side-item {{ 'is-active' if request.path == '/step-params' else '' }}" href="/step-params">&#x53C2;&#x6570;&#x6A21;&#x677F;</a>
+        <a class="pm-side-item {{ 'is-active' if request.path == '/process-templates' else '' }}" href="/process-templates">&#x6D41;&#x7A0B;&#x6A21;&#x677F;</a>
+        <a class="pm-side-item {{ 'is-active' if request.path == '/charts' else '' }}" href="/charts">&#x56FE;&#x8868;</a>
+        <a class="pm-side-item {{ 'is-active' if request.path == '/compare' else '' }}" href="/compare">&#x5BF9;&#x6BD4;</a>
+      </nav>
+    </aside>
+
+    <main class="pm-main">
+      <section class="pm-card">
+        <div class="pm-card-head">
+          <div>
+            <h2 class="pm-h2">&#x53C2;&#x6570;&#x6A21;&#x677F;</h2>
+          </div>
+          <div class="pm-head-actions">
+            <button class="pm-btn pm-btn-ghost" type="button" id="spRefreshBtn">&#x5237;&#x65B0;</button>
+            <a class="pm-btn pm-btn-ghost" href="/step-runs">&#x6B65;&#x9AA4;&#x8FD0;&#x884C;</a>
+          </div>
+        </div>
+
+        <div class="pm-form-row">
+          <div class="pm-field w-md">
+            <label class="pm-label" for="spProject">&#x9879;&#x76EE;</label>
+            <select id="spProject" class="pm-input"></select>
+          </div>
+          <div class="pm-field w-sm">
+            <label class="pm-label" for="spLayer">&#x5C42;</label>
+            <select id="spLayer" class="pm-input"></select>
+          </div>
+          <div class="pm-field w-lg">
+            <label class="pm-label" for="spStepId">stepId</label>
+            <select id="spStepId" class="pm-input"></select>
+          </div>
+        </div>
+      </section>
+
+      <section class="pm-card">
+        <div class="pm-card-head">
+          <div>
+            <h2 class="pm-h2">&#x5B57;&#x6BB5;&#x5217;&#x8868;</h2>
+            <div class="pm-muted" id="spSubtitle">—</div>
+          </div>
+          <div class="pm-head-actions">
+            <button class="pm-btn pm-btn-soft is-disabled" type="button" id="spAddFieldBtn" aria-disabled="true">&#x65B0;&#x589E;</button>
+            <button class="pm-btn pm-btn-primary is-disabled" type="button" id="spSaveBtn" aria-disabled="true">&#x4FDD;&#x5B58;</button>
+          </div>
+        </div>
+
+        <div class="sp-table-wrap">
+          <table class="sp-table" id="spTable">
+            <thead>
+              <tr>
+                <th>key</th>
+                <th>label</th>
+                <th>type</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="spTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="pm-toast" id="spToast" role="status" aria-live="polite"></div>
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/step_params.js') }}"></script>
+{% endblock %}

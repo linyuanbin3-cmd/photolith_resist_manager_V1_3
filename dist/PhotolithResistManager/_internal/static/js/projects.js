@@ -48,22 +48,32 @@
       key: "name",
       label: "参数名称",
       type: "text",
-      placeholder: "RF_Power",
+      placeholder: "示例：RF_Power",
       width: "160px",
       lock: true,
     },
-    { key: "value", label: "数值", type: "number", step: "0.1", lock: true },
+    {
+      key: "value",
+      label: "实测值",
+      type: "number",
+      step: "0.1",
+      placeholder: "请输入实测数值",
+      lock: true,
+    },
     {
       key: "remark",
       label: "备注",
       type: "text",
-      placeholder: "备注",
-      width: "160px",
+      placeholder: "备注说明（选填）",
+      width: "180px",
       lock: true,
     },
   ];
   const PARAM_NAME_KEY = "name";
   const PARAM_VALUE_KEY = "value";
+  const PARAM_TARGET_KEY = "target";
+  const PARAM_LOW_KEY = "low";
+  const PARAM_HIGH_KEY = "high";
   // ==== 通用工具 ====
   async function fetchJson(url, options = {}) {
     const resp = await fetch(url, {
